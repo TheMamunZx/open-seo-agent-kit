@@ -1,0 +1,26 @@
+{
+  "name": "open-seo-agent-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Universal, agent-agnostic SEO, GEO and AEO toolkit — Phase 1 core foundation",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p packages/core/tsconfig.json && tsc -p packages/crawler/tsconfig.json && tsc -p packages/audits/tsconfig.json",
+    "typecheck": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/crawler/tsconfig.json && tsc --noEmit -p packages/audits/tsconfig.json",
+    "test": "vitest run",
+    "generate:vocabulary": "node scripts/generate-vocabulary.mjs --current data/schemaorg/30.1/schemaorg-current-https.jsonld --all data/schemaorg/30.1/schemaorg-all-https.jsonld --version 30.1 --release-date 2026-09-16 --source-archive https://schema.org/version/30.1 --source-checksums-file data/schemaorg/30.1/checksums.json --generated-at 2026-12-06T00:00:00Z",
+    "verify:vocabulary": "node scripts/generate-vocabulary.mjs --verify --current data/schemaorg/30.1/schemaorg-current-https.jsonld --all data/schemaorg/30.1/schemaorg-all-https.jsonld --version 30.1 --release-date 2026-09-16",
+    "clean": "rm -rf packages/core/dist packages/crawler/dist packages/audits/dist node_modules coverage .vitest"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
