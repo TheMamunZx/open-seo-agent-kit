@@ -136,7 +136,7 @@ describe('feature registry', () => {
     expect(car!.conditionalRequirements.length).toBeGreaterThan(0);
   });
 
-  it('marks article, breadcrumb, event, job posting, local business, product, recipe, review snippet and video as implemented', () => {
+  it('marks article, breadcrumb, event, job posting, local business, product, qa, recipe, review snippet and video as implemented', () => {
     const implemented = getImplementedFeatures().map((f) => f.id);
     expect(implemented).toEqual([
       'article',
@@ -145,6 +145,7 @@ describe('feature registry', () => {
       'job-posting',
       'local-business',
       'product',
+      'qa',
       'recipe',
       'review-snippet',
       'video',
@@ -160,9 +161,11 @@ describe('feature registry', () => {
 
   it('records metadata', () => {
     expect(GOOGLE_FEATURE_METADATA.totalFeatures).toBe(25);
-    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(9);
-    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(16);
-    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('local-business');
+    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(10);
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(15);
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('qa');
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toContain('education-qa');
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toContain('discussion-forum');
     expect(GOOGLE_FEATURE_METADATA.verificationDate).toBe('2026-12-07');
     expect(GOOGLE_FEATURE_METADATA.source).toContain('search-gallery');
   });

@@ -307,6 +307,19 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] JSON-LD, Microdata and RDFa supported; 9/25 Google features implemented
 - [x] 34 new tests (1064 total)
 
+### Phase 5B.2.8 — Google Q&A (`QAPage`) Structured Data Validator (complete)
+
+- [x] `QAPage`, `Question`, `Answer`, and `Comment` validation; standalone `Question`/`Answer`/`Comment` not treated as QAPage
+- [x] Expects one `QAPage` per scope (and flags duplicate `QAPage` across formats on the same page) and one `Question` under `mainEntity` without merging unrelated graphs
+- [x] `Question.name`, `Question.answerCount` (non-negative integer), and `acceptedAnswer`/`suggestedAnswer` when `answerCount > 0`
+- [x] `answerCount: 0` with no answers marked structurally valid with `notMeasured` rich-result eligibility; `acceptedAnswer` site acceptance mechanism `notMeasured`
+- [x] `Answer.text` and `Comment.text` required; nested/threaded comments with cycle-safe traversal
+- [x] Recommended properties (`author`, `author.url`, `datePublished`, `dateModified` without UTC assumption, `upvoteCount`, `commentCount`, `digitalSourceType` `TrainedAlgorithmicMediaDigitalSource`/`AlgorithmicMediaDigitalSource`, `image`, `video`, `url`) advisory only
+- [x] Pagination-aware `answerCount`/`commentCount` semantics (`notMeasured` when totals exceed markup)
+- [x] `education-qa` and `discussion-forum` (`DiscussionForumPosting`/`SocialMediaPosting`) left unimplemented and excluded
+- [x] JSON-LD, Microdata and RDFa supported; 10/25 Google features implemented
+- [x] 38 new tests (1102 total)
+
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
@@ -411,6 +424,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.5 | Complete | Google VideoObject structured data validator |
 | Phase 5B.2.6 | Complete | Google Review Snippet structured data validator |
 | Phase 5B.2.7 | Complete | Google LocalBusiness structured data validator |
+| Phase 5B.2.8 | Complete | Google Q&A (`QAPage`) structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |

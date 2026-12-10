@@ -13,7 +13,7 @@ export const GOOGLE_FEATURE_METADATA: GoogleFeatureMetadata = {
   verificationDate: '2026-12-07',
   source: 'https://developers.google.com/search/docs/appearance/structured-data/search-gallery',
   totalFeatures: 25,
-  implementedValidators: 9,
+  implementedValidators: 10,
   notImplementedFeatures: [
     'carousel',
     'course-list',
@@ -26,7 +26,6 @@ export const GOOGLE_FEATURE_METADATA: GoogleFeatureMetadata = {
     'movie',
     'organization',
     'profile-page',
-    'qa',
     'software-app',
     'speakable',
     'subscription-paywalled',
