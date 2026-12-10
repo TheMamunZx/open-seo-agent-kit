@@ -294,6 +294,19 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] Multiple independent entities; graph-scope isolation; JSON-LD, Microdata and RDFa supported
 - [x] 65 new tests (1030 total)
 
+### Phase 5B.2.7 — Google LocalBusiness Structured Data Validator (complete)
+
+- [x] `LocalBusiness` and active Schema.org subtypes (`Restaurant`, `Store`, `DaySpa`, `HealthClub`, etc.) established via `ctx.registry.isSubtypeOf(...)`; unrelated `Organization` subtypes excluded
+- [x] Required: `name` (non-empty text) and `address` (`PostalAddress` entity without requiring individual subproperties); unresolved nested references `notMeasured`/`partial`
+- [x] `geo` (`GeoCoordinates`): finite latitude `[-90, 90]`, longitude `[-180, 180]`, 5-decimal precision guidance (`notMeasured` when JSON parsing strips trailing zeros)
+- [x] `openingHoursSpecification`: `HH:mm`/`HH:mm:ss` times (overnight, `00:00–23:59`, `00:00–00:00`), full/short `dayOfWeek`, seasonal `YYYY-MM-DD` `validFrom`/`validThrough` ranges
+- [x] `department`: nested `LocalBusiness` entities with graph-scope/format isolation and naming guidance; no fabricated parent/child requirements
+- [x] `priceRange` (< 100 chars), `url`/`menu` syntax (never fetched), international `telephone`, `servesCuisine` for `FoodEstablishment` subtypes
+- [x] `aggregateRating` and `review` entity type checks integrated with Review Snippet without duplication
+- [x] Restaurant carousel, `Carousel`/`ItemList`, and carousel image requirements explicitly out of scope
+- [x] JSON-LD, Microdata and RDFa supported; 9/25 Google features implemented
+- [x] 34 new tests (1064 total)
+
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
@@ -397,6 +410,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.4 | Complete | Google JobPosting structured data validator |
 | Phase 5B.2.5 | Complete | Google VideoObject structured data validator |
 | Phase 5B.2.6 | Complete | Google Review Snippet structured data validator |
+| Phase 5B.2.7 | Complete | Google LocalBusiness structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |

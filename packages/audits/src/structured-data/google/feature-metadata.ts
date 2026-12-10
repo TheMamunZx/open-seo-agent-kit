@@ -13,7 +13,7 @@ export const GOOGLE_FEATURE_METADATA: GoogleFeatureMetadata = {
   verificationDate: '2026-12-07',
   source: 'https://developers.google.com/search/docs/appearance/structured-data/search-gallery',
   totalFeatures: 25,
-  implementedValidators: 8,
+  implementedValidators: 9,
   notImplementedFeatures: [
     'carousel',
     'course-list',
@@ -22,7 +22,6 @@ export const GOOGLE_FEATURE_METADATA: GoogleFeatureMetadata = {
     'education-qa',
     'employer-aggregate-rating',
     'image-metadata',
-    'local-business',
     'math-solver',
     'movie',
     'organization',

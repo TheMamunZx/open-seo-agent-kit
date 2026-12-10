@@ -16,6 +16,7 @@ import type {
   GoogleValidationStatus,
 } from '../feature-types.js';
 import { GOOGLE_FEATURE_MODULE_ID } from '../feature-registry.js';
+import type { VocabularyRegistry } from '../../vocabulary/registry.js';
 
 /** A feature-specific validator. */
 export interface FeatureValidator {
@@ -23,6 +24,8 @@ export interface FeatureValidator {
   readonly featureId: string;
   /** Schema.org local type names that trigger this validator. */
   readonly applicableTypes: readonly string[];
+  /** Optional entity matcher (defaults to exact applicableTypes membership). */
+  readonly matches?: (obs: StructuredDataObservation, registry: VocabularyRegistry) => boolean;
   /**
    * Validate the feature against applicable observations.
    * May throw; the engine isolates validator errors.
@@ -158,7 +161,9 @@ export class GoogleFeatureValidator {
 
     for (const validator of [...this.validators.values()].sort((a, b) => a.featureId.localeCompare(b.featureId))) {
       const applicable = ctx.observations.filter((o) =>
-        validator.applicableTypes.some((t) => o.types.includes(t))
+        validator.matches
+          ? validator.matches(o, ctx.registry)
+          : validator.applicableTypes.some((t) => o.types.includes(t))
       );
       if (applicable.length === 0) continue;
 

@@ -19,6 +19,7 @@ import { eventValidator } from './validators/event.js';
 import { jobPostingValidator } from './validators/job-posting.js';
 import { videoObjectValidator } from './validators/video-object.js';
 import { reviewSnippetValidator } from './validators/review-snippet.js';
+import { localBusinessValidator } from './validators/local-business.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';
 import type {
   FeatureValidationContext,
@@ -72,6 +73,7 @@ export {
   jobPostingValidator,
   videoObjectValidator,
   reviewSnippetValidator,
+  localBusinessValidator,
   GoogleFeatureValidator,
 };
 
@@ -90,6 +92,7 @@ export function buildGoogleFeatureEngine(signal: AbortSignal): GoogleFeatureVali
   engine.register(jobPostingValidator);
   engine.register(videoObjectValidator);
   engine.register(reviewSnippetValidator);
+  engine.register(localBusinessValidator);
   return engine;
 }
 

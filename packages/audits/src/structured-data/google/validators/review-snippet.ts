@@ -1344,6 +1344,7 @@ export const reviewSnippetValidator: FeatureValidator = {
     );
     const findings: Finding[] = [];
     let partial = false;
+    const seenSelfServing = new Set<string>();
 
     for (const obs of observations) {
       const types = getEntityTypeNames(obs);
@@ -1374,7 +1375,10 @@ export const reviewSnippetValidator: FeatureValidator = {
           const parent = findNestedParent(obs, 'review', ctx.byId.values());
           if (parent) itemReviewedObs = parent;
         }
-        findings.push(...checkSelfServingReview(itemReviewedObs ?? null, ctx));
+        if (itemReviewedObs && !seenSelfServing.has(itemReviewedObs.id)) {
+          seenSelfServing.add(itemReviewedObs.id);
+          findings.push(...checkSelfServingReview(itemReviewedObs, ctx));
+        }
 
         // Recommended: datePublished (advisory only; validate syntax when supplied)
         const datePublishedP = getFirstProperty(obs, 'datePublished');
@@ -1530,7 +1534,10 @@ export const reviewSnippetValidator: FeatureValidator = {
           const parent = findNestedParent(obs, 'aggregateRating', ctx.byId.values());
           if (parent) itemReviewedObs = parent;
         }
-        findings.push(...checkSelfServingReview(itemReviewedObs ?? null, ctx));
+        if (itemReviewedObs && !seenSelfServing.has(itemReviewedObs.id)) {
+          seenSelfServing.add(itemReviewedObs.id);
+          findings.push(...checkSelfServingReview(itemReviewedObs, ctx));
+        }
       }
     }
 
