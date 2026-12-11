@@ -316,9 +316,21 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] `Answer.text` and `Comment.text` required; nested/threaded comments with cycle-safe traversal
 - [x] Recommended properties (`author`, `author.url`, `datePublished`, `dateModified` without UTC assumption, `upvoteCount`, `commentCount`, `digitalSourceType` `TrainedAlgorithmicMediaDigitalSource`/`AlgorithmicMediaDigitalSource`, `image`, `video`, `url`) advisory only
 - [x] Pagination-aware `answerCount`/`commentCount` semantics (`notMeasured` when totals exceed markup)
-- [x] `education-qa` and `discussion-forum` (`DiscussionForumPosting`/`SocialMediaPosting`) left unimplemented and excluded
+- [x] `education-qa` left unimplemented and excluded
 - [x] JSON-LD, Microdata and RDFa supported; 10/25 Google features implemented
 - [x] 38 new tests (1102 total)
+
+### Phase 5B.2.9 — Google Discussion Forum Structured Data Validator (complete)
+
+- [x] Supports `DiscussionForumPosting` and `SocialMediaPosting` while excluding `BlogPosting`, `Article`, `QAPage`, `FAQPage`, `Review`, `Question`, and standalone `Comment`/`InteractionCounter`
+- [x] Requires `author` (`Person`/`Organization` with non-empty `name`), `datePublished` (ISO 8601 DateTime with time component; UTC never assumed), and content (`text`, `image`, or `video`), without requiring `mainEntity`
+- [x] Conservative paginated/category external canonical `url` exception (`notMeasured` when page context cannot confirm pagination)
+- [x] `Comment` requires `author`, `datePublished` (DateTime), and `text`/`image`/`video` (without pagination exception) with cycle-safe, duplicate-free, source-order traversal
+- [x] Property-specific `InteractionCounter` validation (post/comment vs `author.interactionStatistic` vs `author.agentInteractionStatistic`) and `sharedContent` (`WebPage`, `ImageObject`, `VideoObject`, `DiscussionForumPosting`, `Comment`)
+- [x] Recommended properties (`author.url`, `comment`, `commentCount`, `creativeWorkStatus`, `dateModified`, `digitalSourceType`, `headline` for `DiscussionForumPosting` only, `image`, `interactionStatistic`, `isPartOf`, `sharedContent`, `url`, `video`) advisory only
+- [x] UGC origin, first-hand perspective, forum platform status, visible parity, comment order, and interaction authenticity reported `notMeasured`
+- [x] JSON-LD, Microdata and RDFa supported; 11/25 Google features implemented
+- [x] 38 new tests (1140 total)
 
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
@@ -425,6 +437,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.6 | Complete | Google Review Snippet structured data validator |
 | Phase 5B.2.7 | Complete | Google LocalBusiness structured data validator |
 | Phase 5B.2.8 | Complete | Google Q&A (`QAPage`) structured data validator |
+| Phase 5B.2.9 | Complete | Google Discussion Forum structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |

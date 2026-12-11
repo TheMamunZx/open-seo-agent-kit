@@ -706,7 +706,7 @@ describe('qa validator - Answer, Comment, counts, dates & digitalSourceType', ()
     const result = crawl([p(obs)]);
     const findings = googleFeatureRule(ctx(result));
     expect(findings.filter((f) => f.rule.startsWith('google-qa-'))).toHaveLength(0);
-    expect(getFeature('discussion-forum')?.validatorStatus).toBe('not-implemented');
+    expect(getFeature('discussion-forum')?.validatorStatus).toBe('implemented');
   });
 
   it('34. keeps Education Q&A unimplemented and outside this validator', () => {
