@@ -357,6 +357,20 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] 48 new EmployerAggregateRating tests (1,233 total tests across 47 files)
 - [x] Typecheck, build, and vocabulary verification passed
 
+### Phase 5B.2.12 — Google Software Application Structured Data Validator (complete)
+
+- [x] Validates `SoftwareApplication`, `MobileApplication`, `WebApplication` (and active Schema.org subtypes confirmed by registry ancestry) across JSON-LD, Microdata, and RDFa while enforcing format and graph-scope isolation
+- [x] `VideoGame` excluded when standalone (no Software App rich result), matched only when co-typed with `SoftwareApplication`/`MobileApplication`; `GameApplication` treated as an `applicationCategory` value, not a type
+- [x] Requires non-empty `name`, `offers` resolving to `Offer` (or active subtype) with a non-negative numeric `price` (zero = free), and at least one of `aggregateRating` or `review`; comma-formatted, negative and non-finite prices rejected
+- [x] `Offer.price` is the only accepted price path; `priceSpecification.price` and `AggregateOffer.lowPrice` are reported as informational non-substitutes
+- [x] Nested `AggregateRating`/`Review` deeply validated by Review Snippet through the shared engine (no duplicated findings); wrong referenced types, unresolved references `partial`/`notMeasured`
+- [x] Nested `AggregateRating`/`Review` deeply validated by Review Snippet through the shared engine (no duplicated findings); unresolved references `partial`/`notMeasured`
+- [x] Recommended `applicationCategory` (checked against Google's documented values), `operatingSystem` and `offers.priceCurrency` (when price > 0) advisory only, never failing validation
+- [x] Unverifiable visibility, price currency and rating authenticity reported `notMeasured`; no offers, app stores or external URLs fetched
+- [x] JSON-LD, Microdata and RDFa supported; 14/25 Google features implemented; 11 remaining
+- [x] 54 new SoftwareApplication tests (1,287 total tests across 48 files)
+- [x] Typecheck, build, and vocabulary verification passed
+
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
@@ -465,6 +479,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.9 | Complete | Google Discussion Forum structured data validator |
 | Phase 5B.2.10 | Complete | Google Profile Page structured data validator |
 | Phase 5B.2.11 | Complete | Google Employer Aggregate Rating structured data validator |
+| Phase 5B.2.12 | Complete | Google Software Application structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |

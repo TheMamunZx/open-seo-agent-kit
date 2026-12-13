@@ -151,6 +151,7 @@ describe('feature registry', () => {
       'qa',
       'recipe',
       'review-snippet',
+      'software-app',
       'video',
     ]);
   });
@@ -164,12 +165,13 @@ describe('feature registry', () => {
 
   it('records metadata', () => {
     expect(GOOGLE_FEATURE_METADATA.totalFeatures).toBe(25);
-    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(13);
-    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(12);
+    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(14);
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(11);
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('discussion-forum');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('employer-aggregate-rating');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('qa');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('profile-page');
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('software-app');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toContain('education-qa');
     expect(GOOGLE_FEATURE_METADATA.verificationDate).toBe('2026-12-07');
     expect(GOOGLE_FEATURE_METADATA.source).toContain('search-gallery');
@@ -784,11 +786,11 @@ describe('google feature integration', () => {
   });
 
   it('does not falsely fail unimplemented features', () => {
-    const softwareApp = gObs({ types: ['SoftwareApplication'] });
-    const r = crawl([p([softwareApp])]);
+    const movie = gObs({ types: ['Movie'] });
+    const r = crawl([p([movie])]);
     const ctx2 = ctx(r);
     const findings = googleFeatureRule(ctx2);
-    expect(findings.filter((f) => f.rule.includes('software-app'))).toHaveLength(0);
+    expect(findings.filter((f) => f.rule.includes('movie'))).toHaveLength(0);
   });
 
   it('is deterministic', async () => {
