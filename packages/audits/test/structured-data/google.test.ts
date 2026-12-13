@@ -146,6 +146,7 @@ describe('feature registry', () => {
       'job-posting',
       'local-business',
       'product',
+      'profile-page',
       'qa',
       'recipe',
       'review-snippet',
@@ -162,10 +163,11 @@ describe('feature registry', () => {
 
   it('records metadata', () => {
     expect(GOOGLE_FEATURE_METADATA.totalFeatures).toBe(25);
-    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(11);
-    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(14);
+    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(12);
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(13);
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('discussion-forum');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('qa');
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('profile-page');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toContain('education-qa');
     expect(GOOGLE_FEATURE_METADATA.verificationDate).toBe('2026-12-07');
     expect(GOOGLE_FEATURE_METADATA.source).toContain('search-gallery');

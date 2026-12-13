@@ -332,6 +332,18 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] JSON-LD, Microdata and RDFa supported; 11/25 Google features implemented
 - [x] 38 new tests (1140 total)
 
+### Phase 5B.2.10 — Google Profile Page Structured Data Validator (complete)
+
+- [x] Validates `ProfilePage` (and active Schema.org subtypes confirmed by registry ancestry) across JSON-LD, Microdata, and RDFa while enforcing format and graph-scope isolation
+- [x] Requires `ProfilePage.mainEntity` to resolve to exactly one `Person` or `Organization`; identity satisfied by non-empty `name` or `alternateName` (both are not required)
+- [x] Recommended `dateCreated`/`dateModified` (ISO 8601, UTC never assumed) and Person/Organization properties (`alternateName`, `description`, `identifier`, `image` URL or `ImageObject`, `sameAs` HTTP(S) URLs) advisory only and never fail validation
+- [x] `agentInteractionStatistic` (`FollowAction`/`LikeAction`/`WriteAction`/`ShareAction`) and `interactionStatistic` (`FollowAction`/`LikeAction`/`BefriendAction`); `userInteractionCount` non-negative integer; optional `hasPart` activity references never mandatory
+- [x] Identity multi-value regression correction: removed duplicate `mainEntity.alternateName` from recommended properties; removed incorrect `sharedContent` availability limitation (a Discussion Forum property, not Profile Page)
+- [x] Page focus, website affiliation, profile authenticity, crawlability, indexability, and interaction authenticity reported `notMeasured`; URLs, profiles, images, and videos never fetched; standalone `Person`/`Organization` do not trigger this validator; Q&A/Discussion Forum validation not duplicated on activity references
+- [x] JSON-LD, Microdata and RDFa supported; 12/25 Google features implemented; 13 remaining
+- [x] 44 new ProfilePage tests (1,185 total tests across 46 files)
+- [x] Typecheck, build, and vocabulary verification passed
+
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
@@ -438,6 +450,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.7 | Complete | Google LocalBusiness structured data validator |
 | Phase 5B.2.8 | Complete | Google Q&A (`QAPage`) structured data validator |
 | Phase 5B.2.9 | Complete | Google Discussion Forum structured data validator |
+| Phase 5B.2.10 | Complete | Google Profile Page structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |
