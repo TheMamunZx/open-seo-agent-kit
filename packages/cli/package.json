@@ -1,0 +1,27 @@
+{
+  "name": "@open-seo/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Open SEO CLI — run website audits from the terminal",
+  "bin": {
+    "open-seo": "./dist/main.js"
+  },
+  "main": "./dist/main.js",
+  "types": "./dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@open-seo/core": "0.1.0",
+    "@open-seo/crawler": "0.1.0",
+    "@open-seo/audits": "0.1.0"
+  }
+}

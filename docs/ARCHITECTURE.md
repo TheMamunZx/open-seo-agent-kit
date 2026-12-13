@@ -82,7 +82,7 @@ No SEO rules, crawling, or fetching logic exists in this package.
 | `@open-seo/core` | Shared types, measurement model, finding model, audit engine | none | **Implemented (Phase 1)** |
 | `@open-seo/crawler` | Secure HTTP transport: URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, response limits | `@open-seo/core` | **Implemented (Phase 2A)** |
 | `@open-seo/audits` | Audit capabilities as internal modules (technical SEO implemented) | `@open-seo/core`, `@open-seo/crawler` | **Implemented (Phase 3A)** |
-| `@open-seo/cli` | Cross-platform CLI, orchestrates audits | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits` | Planned (Phase 7) |
+| `@open-seo/cli` | Cross-platform CLI, orchestrates audits | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits` | **Implemented (Phase CLI.1)** |
 
 Individual audit capabilities are internal modules within `@open-seo/audits` initially. Separate packages (e.g., `@open-seo/mcp`, `@open-seo/fixes`, `@open-seo/report`) are introduced only when their implementation phase arrives and their boundaries justify separation.
 
@@ -338,12 +338,25 @@ packages/audits/src/
 
 **Phase 5B.2.12 Software Application validator (`packages/audits/src/structured-data/google/validators/software-app.ts`):** validates `SoftwareApplication`, `MobileApplication`, `WebApplication` (and active Schema.org subtypes confirmed by registry ancestry) across JSON-LD, Microdata, and RDFa while enforcing format and graph-scope isolation. `VideoGame` (a Schema.org subtype of `SoftwareApplication`) is deliberately excluded when standalone and validated only when co-typed with `SoftwareApplication` or `MobileApplication`; `GameApplication` is an `applicationCategory` value, never a matched type. Requires a non-empty `name`, `offers` resolving to `Offer` (or active subtype) with a non-negative numeric `price` (zero valid for a free app; comma-formatted, negative and non-finite values rejected via a strict decimal parser), and at least one of `aggregateRating` or `review`. Nested `AggregateRating`/`Review` entities are deeply validated by the Review Snippet validator through the shared engine, so this validator only checks presence and reports unresolved references (`partial`/`notMeasured`) without duplicating rating findings. Recommended `applicationCategory` (validated against Google's documented value set, advisory), `operatingSystem` (non-empty text, multiple supported) and `offers.priceCurrency` (recommended when price > 0, ISO 4217 syntax validated) never fail validation. Whether app content is visible, the price is current, and ratings reflect genuine users is reported `notMeasured`; technical validation is separate from Google Search eligibility. Offers, app stores, review pages and external URLs are never fetched. The catalog now stands at 25 features with 14 implemented.
 
+### 4.7 Implemented package: `@open-seo/cli` (Phase CLI.1)
+
+`packages/cli/` provides the `open-seo` executable (`bin: dist/main.js`):
+
+```
+packages/cli/
+  src/
+    main.ts     # parseArgs parsing, pipeline wiring, SIGINT cancellation, exit codes
+    report.ts   # renderTextReport() + serializeJsonReport()
+  test/         # argument, orchestration, report and local-fixture integration tests
+```
+
+`main.ts` parses arguments with `node:util` `parseArgs` (no third-party CLI dependency), then wires `WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine` for exactly one crawl per audit. Crawl limits (`--max-pages`, `--max-depth`) are forwarded through `CrawlOptions`; the crawler's safety defaults are untouched. `SIGINT` aborts the shared `AbortController`, and the process sets `process.exitCode` (0 completed, 1 execution failure or cancellation, 2 invalid arguments). `report.ts` renders a severity-grouped text report or a faithful JSON serialization of the `AuditResult` (Errors expanded to `{ name, message }`, never dropped). Findings never fail the process by themselves.
+
 ## 5. Future phases (not yet implemented)
 
 The following components are planned for later phases and do not exist in the codebase yet:
 
 - **Audit modules** (`@open-seo/audits`, later Phase 3 sub-steps): on-page, content, E-E-A-T, GEO/AEO, schema, backlinks, local, e-commerce, international (technical SEO is implemented in Phase 3A)
-- **CLI** (`@open-seo/cli`, Phase 7): Cross-platform command-line orchestrator
 - **MCP server** (`@open-seo/mcp`, Phase 8): Official MCP server exposing audit tools/resources
 - **Fix engine** (`@open-seo/fixes`, Phase 7): Authorized-only fix proposals and application
 - **Reporting** (`@open-seo/report`, Phase 7): Markdown/JSON report rendering, progress tracking

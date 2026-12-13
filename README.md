@@ -299,6 +299,29 @@ SEO, GEO and AEO are first-class capabilities in the architecture — not aftert
 5. Code fixes are applied **only** when repository access is available and the user explicitly authorizes them. Every modification is validated with tests.
 6. Open SEO never modifies a production website without explicit authorization.
 
+## CLI (`@open-seo/cli`)
+
+Run an audit from a terminal without writing any application code. The CLI wires the existing pipeline (`WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine`), performs exactly one crawl per audit, and keeps the crawler's safety defaults (SSRF/DNS-rebinding protection, robots, rate limits) enabled.
+
+```bash
+open-seo --help
+open-seo audit https://example.com
+open-seo audit https://example.com --max-pages 20 --max-depth 3
+open-seo audit https://example.com --json
+open-seo audit https://example.com --output report.txt
+open-seo audit https://example.com --json --output report.json
+```
+
+During development (before the package is installed globally), invoke the built entry point directly:
+
+```bash
+npm install
+npm run build
+node packages/cli/dist/main.js audit https://example.com
+```
+
+Text reports group findings by severity with rule id, affected URL, measurement state and recommendation; `--json` emits the raw `AuditResult`. Exit codes: `0` audit completed (findings may still be present), `1` crawl/audit failure or cancellation, `2` invalid arguments.
+
 ## Agent compatibility goals
 
 - Claude Code — skill + custom command (`.claude/skills/`, `.claude/commands/`)
@@ -337,13 +360,14 @@ packages/
   core/      @open-seo/core        — shared types, measurement model, finding model, audit engine
   crawler/   @open-seo/crawler     — URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, BFS crawler, document signals
   audits/    @open-seo/audits      — technical SEO audit module and rules
+  cli/       @open-seo/cli         — terminal CLI: runs the audit pipeline and renders text/JSON reports
 skills/             Agent Skills (SKILL.md per skill — portable across agents)
 integrations/       Agent-specific integration code
 plugins/            Provider-specific plugin packages (Agent Plugins 1.0, Antigravity Native)
 docs/               Product, architecture, compatibility, security, roadmap, ADRs
 ```
 
-Additional workspace packages (`@open-seo/audits`, `@open-seo/cli`, `@open-seo/mcp`, `@open-seo/fixes`, `@open-seo/report`) are introduced in later phases as their boundaries justify separation.
+Additional workspace packages (`@open-seo/mcp`, `@open-seo/fixes`, `@open-seo/report`) are introduced in later phases as their boundaries justify separation.
 
 
 ## Plugin packaging
