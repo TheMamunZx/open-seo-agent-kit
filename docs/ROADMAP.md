@@ -344,6 +344,19 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] 44 new ProfilePage tests (1,185 total tests across 46 files)
 - [x] Typecheck, build, and vocabulary verification passed
 
+### Phase 5B.2.11 — Google Employer Aggregate Rating Structured Data Validator (complete)
+
+- [x] Validates `EmployerAggregateRating` (and active Schema.org subtypes confirmed by registry ancestry) across JSON-LD, Microdata, and RDFa while enforcing format and graph-scope isolation
+- [x] Requires `itemReviewed` resolving to exactly one `Organization` (established active Organization subtypes accepted, non-empty identity validated); inline, nested-reference, null-ID, unresolved and wrong-type cases handled without fabricated missing-property findings
+- [x] Requires `ratingValue` (numeric with dot separator, fraction, or percentage); comma-decimal, hexadecimal, malformed scientific notation, and zero/negative denominators rejected; `bestRating`/`worstRating` bounds respected with documented 5/1 defaults
+- [x] Requires at least one of `ratingCount` or `reviewCount`, each validated independently as a non-negative integer; a valid sibling never hides an invalid supplied count; unresolved nested counts produce `partial`/`notMeasured`
+- [x] Recommended `bestRating`/`worstRating` advisory only: supplied invalid values reported, missing boundaries never fail validation, single-bound fallback uses the documented default
+- [x] Ordinary `AggregateRating`, `Review`, standalone `Organization`, and `JobPosting` entities do not trigger this validator; Review Snippet and JobPosting validators are not recursively invoked
+- [x] Whether ratings are genuine, hosted, submittable, accurately aggregated, visibly available, or specific to one hiring organization reported `notMeasured`; technical validation kept separate from Google Search eligibility; no URLs or external rating sources fetched
+- [x] JSON-LD, Microdata and RDFa supported; 13/25 Google features implemented; 12 remaining
+- [x] 48 new EmployerAggregateRating tests (1,233 total tests across 47 files)
+- [x] Typecheck, build, and vocabulary verification passed
+
 Internal modules within `@open-seo/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
@@ -451,6 +464,7 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 5B.2.8 | Complete | Google Q&A (`QAPage`) structured data validator |
 | Phase 5B.2.9 | Complete | Google Discussion Forum structured data validator |
 | Phase 5B.2.10 | Complete | Google Profile Page structured data validator |
+| Phase 5B.2.11 | Complete | Google Employer Aggregate Rating structured data validator |
 | Phase 3 | 4–6 weeks | Technical SEO audit |
 | Phase 4 | 4–6 weeks | On-page, Content SEO and E-E-A-T |
 | Phase 5 | 4–6 weeks | GEO and AEO |

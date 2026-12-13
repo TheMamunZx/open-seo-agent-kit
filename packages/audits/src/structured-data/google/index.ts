@@ -22,6 +22,7 @@ import { reviewSnippetValidator } from './validators/review-snippet.js';
 import { localBusinessValidator } from './validators/local-business.js';
 import { qaValidator } from './validators/qa.js';
 import { discussionForumValidator } from './validators/discussion-forum.js';
+import { employerAggregateRatingValidator } from './validators/employer-aggregate-rating.js';
 import { profilePageValidator } from './validators/profile-page.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';
 import type {
@@ -79,6 +80,7 @@ export {
   localBusinessValidator,
   qaValidator,
   discussionForumValidator,
+  employerAggregateRatingValidator,
   profilePageValidator,
   GoogleFeatureValidator,
 };
@@ -101,6 +103,7 @@ export function buildGoogleFeatureEngine(signal: AbortSignal): GoogleFeatureVali
   engine.register(localBusinessValidator);
   engine.register(qaValidator);
   engine.register(discussionForumValidator);
+  engine.register(employerAggregateRatingValidator);
   engine.register(profilePageValidator);
   return engine;
 }

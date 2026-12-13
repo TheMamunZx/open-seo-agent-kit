@@ -142,6 +142,7 @@ describe('feature registry', () => {
       'article',
       'breadcrumb',
       'discussion-forum',
+      'employer-aggregate-rating',
       'event',
       'job-posting',
       'local-business',
@@ -163,9 +164,10 @@ describe('feature registry', () => {
 
   it('records metadata', () => {
     expect(GOOGLE_FEATURE_METADATA.totalFeatures).toBe(25);
-    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(12);
-    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(13);
+    expect(GOOGLE_FEATURE_METADATA.implementedValidators).toBe(13);
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toHaveLength(12);
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('discussion-forum');
+    expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('employer-aggregate-rating');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('qa');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).not.toContain('profile-page');
     expect(GOOGLE_FEATURE_METADATA.notImplementedFeatures).toContain('education-qa');
