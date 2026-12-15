@@ -83,8 +83,9 @@ No SEO rules, crawling, or fetching logic exists in this package.
 | `@open-seo/crawler` | Secure HTTP transport: URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, response limits | `@open-seo/core` | **Implemented (Phase 2A)** |
 | `@open-seo/audits` | Audit capabilities as internal modules (technical SEO implemented) | `@open-seo/core`, `@open-seo/crawler` | **Implemented (Phase 3A)** |
 | `@open-seo/cli` | Cross-platform CLI, orchestrates audits | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits` | **Implemented (Phase CLI.1)** |
+| `@open-seo/mcp` | Stdio MCP server exposing `open_seo_audit` | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits`, `@modelcontextprotocol/server` | **Implemented (Phase MCP.1)** |
 
-Individual audit capabilities are internal modules within `@open-seo/audits` initially. Separate packages (e.g., `@open-seo/mcp`, `@open-seo/fixes`, `@open-seo/report`) are introduced only when their implementation phase arrives and their boundaries justify separation.
+Individual audit capabilities are internal modules within `@open-seo/audits` initially. Separate packages (e.g., `@open-seo/fixes`, `@open-seo/report`) are introduced only when their implementation phase arrives and their boundaries justify separation.
 
 Agent-specific skill/command definitions live under `skills/`, `integrations/`, and `plugins/` and are **not** npm packages — they follow the Agent Skills `SKILL.md` format.
 
@@ -352,12 +353,26 @@ packages/cli/
 
 `main.ts` parses arguments with `node:util` `parseArgs` (no third-party CLI dependency), then wires `WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine` for exactly one crawl per audit. Crawl limits (`--max-pages`, `--max-depth`) are forwarded through `CrawlOptions`; the crawler's safety defaults are untouched. `SIGINT` aborts the shared `AbortController`, and the process sets `process.exitCode` (0 completed, 1 execution failure or cancellation, 2 invalid arguments). `report.ts` renders a severity-grouped text report or a faithful JSON serialization of the `AuditResult` (Errors expanded to `{ name, message }`, never dropped). Findings never fail the process by themselves.
 
+### 4.8 Implemented package: `@open-seo/mcp` (Phase MCP.1)
+
+`packages/mcp/` provides the `open-seo-mcp` executable (`bin: dist/main.js`) built on `@modelcontextprotocol/server` v2 (`McpServer`, `serveStdio`, `registerTool`, `fromJsonSchema`):
+
+```
+packages/mcp/
+  src/
+    server.ts   # createOpenSeoMcpServer(), open_seo_audit tool, schema & AuditResult JSON serialization
+    main.ts     # serveStdio() entrypoint, stderr diagnostics, SIGINT/SIGTERM & stdin EOF shutdown
+    index.ts    # public exports
+  test/         # InMemoryTransport tool/cancellation tests + StdioClientTransport protocol integration tests
+```
+
+`server.ts` registers a single read-only, open-world tool (`open_seo_audit`) with JSON Schema Draft 2020-12 validation via `fromJsonSchema` (`url` required `http(s)` URL, optional positive integer `maxPages`, optional non-negative integer `maxDepth`, `additionalProperties: false`) and runs `WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine` for one crawl per call. `ctx.mcpReq.signal` is forwarded through `AuditEngine` and `WebsiteCrawler` so MCP request cancellation aborts in-flight crawl work. The tool returns the complete `AuditResult` JSON (with `Error` instances expanded to `{ name, message }`) without exposing raw HTML or internal crawl state, and returns clear MCP tool errors (`isError: true`) on validation or crawl failures. `main.ts` uses `serveStdio()` so `stdout` carries MCP protocol messages exclusively while all startup and error diagnostics go to `stderr`.
+
 ## 5. Future phases (not yet implemented)
 
 The following components are planned for later phases and do not exist in the codebase yet:
 
 - **Audit modules** (`@open-seo/audits`, later Phase 3 sub-steps): on-page, content, E-E-A-T, GEO/AEO, schema, backlinks, local, e-commerce, international (technical SEO is implemented in Phase 3A)
-- **MCP server** (`@open-seo/mcp`, Phase 8): Official MCP server exposing audit tools/resources
 - **Fix engine** (`@open-seo/fixes`, Phase 7): Authorized-only fix proposals and application
 - **Reporting** (`@open-seo/report`, Phase 7): Markdown/JSON report rendering, progress tracking
 

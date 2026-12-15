@@ -322,6 +322,35 @@ node packages/cli/dist/main.js audit https://example.com
 
 Text reports group findings by severity with rule id, affected URL, measurement state and recommendation; `--json` emits the raw `AuditResult`. Exit codes: `0` audit completed (findings may still be present), `1` crawl/audit failure or cancellation, `2` invalid arguments.
 
+## MCP Server (`@open-seo/mcp`)
+
+Expose the Open SEO audit engine to MCP-compatible AI agents over `stdio` using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`). The server wires the same read-only pipeline (`WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine`) with SSRF/DNS-rebinding protections, robots.txt compliance, rate limits, and request cancellation (`ctx.mcpReq.signal`) intact.
+
+**Exposed tool:** `open_seo_audit` (`url` required `http(s)` URL; optional `maxPages` positive integer; optional `maxDepth` non-negative integer). Returns the serialized `AuditResult` JSON (status, target, duration, module results, findings, severities, measurement states, evidence, and recommendations). `stdout` is reserved exclusively for MCP JSON-RPC protocol messages; startup and diagnostic logs go to `stderr`.
+
+Build and run from source:
+
+```bash
+npm install
+npm run build
+node packages/mcp/dist/main.js
+```
+
+Generic MCP client configuration (`stdio` transport):
+
+```json
+{
+  "mcpServers": {
+    "open-seo": {
+      "command": "node",
+      "args": ["/path/to/open-seo-agent-kit/packages/mcp/dist/main.js"]
+    }
+  }
+}
+```
+
+When installed globally or via `npx`, use `"command": "open-seo-mcp"` with `"args": []`.
+
 ## Agent compatibility goals
 
 - Claude Code — skill + custom command (`.claude/skills/`, `.claude/commands/`)
@@ -361,13 +390,14 @@ packages/
   crawler/   @open-seo/crawler     — URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, BFS crawler, document signals
   audits/    @open-seo/audits      — technical SEO audit module and rules
   cli/       @open-seo/cli         — terminal CLI: runs the audit pipeline and renders text/JSON reports
+  mcp/       @open-seo/mcp         — stdio MCP server exposing the open_seo_audit tool
 skills/             Agent Skills (SKILL.md per skill — portable across agents)
 integrations/       Agent-specific integration code
 plugins/            Provider-specific plugin packages (Agent Plugins 1.0, Antigravity Native)
 docs/               Product, architecture, compatibility, security, roadmap, ADRs
 ```
 
-Additional workspace packages (`@open-seo/mcp`, `@open-seo/fixes`, `@open-seo/report`) are introduced in later phases as their boundaries justify separation.
+Additional workspace packages (`@open-seo/fixes`, `@open-seo/report`) are introduced in later phases as their boundaries justify separation.
 
 
 ## Plugin packaging
