@@ -364,6 +364,16 @@ When installed globally or via `npx`, use `"command": "open-seo-mcp"` with `"arg
 
 Shared capabilities live in the core library; agent-specific integration code (`SKILL.md`, plugin manifests, adapter configs) lives under `skills/`, `integrations/`, and `plugins/`. No agent compatibility is claimed until implemented and verified.
 
+## Agent Skills
+
+The canonical portable skill is `skills/open-seo-audit/SKILL.md`. Copy the entire `skills/open-seo-audit/` folder into the agent's supported project skill location:
+
+- Codex: `.agents/skills/`
+- Claude Code: `.claude/skills/`
+- GitHub Copilot: `.github/skills/`
+
+Agent clients must support the Agent Skills specification. Copying the folder into the repository's `skills/` directory does not by itself make every agent discover or load it. The Open SEO MCP tool (`open_seo_audit`) or the Open SEO CLI (`open-seo audit`) is a separate runtime prerequisite and must be available for the skill to function.
+
 ## Technical direction
 
 - Node.js runtime, TypeScript
