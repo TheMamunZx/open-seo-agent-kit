@@ -48,8 +48,8 @@ export type ParseResult =
 export interface RunDeps {
   readonly crawler?: CrawlProvider;
   readonly signal?: AbortSignal;
-  readonly stdout?: (text: string) => void;
-  readonly stderr?: (text: string) => void;
+  readonly stdout?: (text: string) => void | Promise<void>;
+  readonly stderr?: (text: string) => void | Promise<void>;
 }
 
 const HELP_TEXT = `Usage: open-seo <command> [options]
@@ -189,13 +189,139 @@ function computeExitCode(result: AuditResult): number {
   return 0;
 }
 
+const STREAM_CHUNK_CHARS = 64 * 1024;
+
+function isEpipeError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'EPIPE'
+  );
+}
+
+function writeChunk(stream: NodeJS.WritableStream, chunk: string): Promise<boolean> {
+  return new Promise<boolean>((resolve, reject) => {
+    let settled = false;
+    let writeReturned = false;
+    let writeDone = false;
+    let needsDrain = false;
+    let drained = false;
+
+    const cleanup = (keepErrorListener = false): void => {
+      if (!keepErrorListener) {
+        stream.off('error', onError);
+      }
+      stream.off('drain', onDrain);
+      stream.off('close', onClose);
+    };
+
+    const finish = (err?: unknown, fromCallback = false, closed = false): void => {
+      if (settled) return;
+      settled = true;
+      // When write(cb) fails, Node may emit 'error' on the next tick; keep a
+      // single one-shot listener so it cannot surface as an unhandled 'error'.
+      cleanup(fromCallback && err !== undefined && err !== null);
+      if (err !== undefined && err !== null) {
+        if (isEpipeError(err)) {
+          resolve(false);
+        } else {
+          reject(err instanceof Error ? err : new Error(String(err)));
+        }
+        return;
+      }
+      resolve(!closed);
+    };
+
+    const maybeResolve = (): void => {
+      if (writeReturned && writeDone && (!needsDrain || drained)) {
+        finish();
+      }
+    };
+
+    const onError = (err: Error): void => {
+      finish(err, false);
+    };
+
+    const onDrain = (): void => {
+      drained = true;
+      maybeResolve();
+    };
+
+    const onClose = (): void => {
+      stream.off('error', onError);
+      finish(undefined, false, true);
+    };
+
+    stream.once('error', onError);
+    stream.once('close', onClose);
+
+    try {
+      const ok = stream.write(chunk, 'utf8', (err) => {
+        if (err !== undefined && err !== null) {
+          finish(err, true);
+          return;
+        }
+        writeDone = true;
+        maybeResolve();
+      });
+      writeReturned = true;
+      needsDrain = !ok;
+      if (needsDrain && !settled) {
+        stream.once('drain', onDrain);
+      }
+      maybeResolve();
+    } catch (error) {
+      finish(error, false);
+    }
+  });
+}
+
+/**
+ * Write text to a Node writable stream, chunking large payloads safely and
+ * awaiting write callbacks, backpressure (`drain`), and stream errors.
+ */
+export async function writeToStream(stream: NodeJS.WritableStream, text: string): Promise<void> {
+  if (text.length === 0) return;
+
+  let offset = 0;
+  while (offset < text.length) {
+    let end = Math.min(offset + STREAM_CHUNK_CHARS, text.length);
+    if (end < text.length) {
+      const lastCode = text.charCodeAt(end - 1);
+      if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+        end -= 1;
+      }
+    }
+    const chunk = text.slice(offset, end);
+    offset = end;
+    const continued = await writeChunk(stream, chunk);
+    if (!continued) return;
+  }
+}
+
+async function writeStdoutOrReportError(
+  writeOut: (text: string) => void | Promise<void>,
+  writeErr: (text: string) => void | Promise<void>,
+  text: string,
+  context: string
+): Promise<boolean> {
+  try {
+    await writeOut(text);
+    return true;
+  } catch (error) {
+    await Promise.resolve(writeErr(`Failed to write ${context} to stdout: ${errorMessage(error)}\n`)).catch(() => {});
+    return false;
+  }
+}
+
 /**
  * Run one audit and emit the report. Returns the process exit code.
  * Exactly one crawl is performed via the injected (or real) crawler.
  */
 export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {}): Promise<number> {
-  const writeOut = deps.stdout ?? ((text: string) => process.stdout.write(text));
-  const writeErr = deps.stderr ?? ((text: string) => process.stderr.write(text));
+  const writeOut = deps.stdout ?? ((text: string) => writeToStream(process.stdout, text));
+  const writeErr = deps.stderr ?? ((text: string) => writeToStream(process.stderr, text));
   const signal = deps.signal ?? new AbortController().signal;
   const baseCrawler: CrawlProvider = deps.crawler ?? new WebsiteCrawler();
 
@@ -203,7 +329,7 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
   try {
     target = { url: options.url, domain: new URL(options.url).hostname };
   } catch {
-    writeErr(`Invalid URL "${options.url}".\n`);
+    await writeErr(`Invalid URL "${options.url}".\n`);
     return 2;
   }
 
@@ -229,7 +355,7 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
   try {
     result = await engine.execute(target, signal);
   } catch (error) {
-    writeErr(`Audit failed: ${errorMessage(error)}\n`);
+    await writeErr(`Audit failed: ${errorMessage(error)}\n`);
     return 1;
   }
 
@@ -237,7 +363,7 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
   // so surface its concise error to stderr rather than exiting 1 silently.
   for (const moduleResult of result.modules) {
     if (moduleResult.status === 'failed' && moduleResult.error) {
-      writeErr(`Audit module "${moduleResult.module}" failed: ${moduleResult.error.message}\n`);
+      await writeErr(`Audit module "${moduleResult.module}" failed: ${moduleResult.error.message}\n`);
     }
   }
 
@@ -247,7 +373,7 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
       ? serializeJsonReport(result)
       : renderTextReport(result, { pagesCrawled });
   } catch (error) {
-    writeErr(`Failed to render report: ${errorMessage(error)}\n`);
+    await writeErr(`Failed to render report: ${errorMessage(error)}\n`);
     return 1;
   }
 
@@ -257,16 +383,18 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
     try {
       await writeFile(options.output, withNewline, 'utf8');
     } catch (error) {
-      writeErr(`Failed to write output file "${options.output}": ${errorMessage(error)}\n`);
+      await writeErr(`Failed to write output file "${options.output}": ${errorMessage(error)}\n`);
       return 1;
     }
-    writeErr(`Report saved to ${options.output}\n`);
+    await writeErr(`Report saved to ${options.output}\n`);
   } else {
-    writeOut(withNewline);
+    if (!(await writeStdoutOrReportError(writeOut, writeErr, withNewline, 'report'))) {
+      return 1;
+    }
   }
 
   if (result.status === 'cancelled') {
-    writeErr('Audit cancelled.\n');
+    await writeErr('Audit cancelled.\n');
   }
 
   return computeExitCode(result);
@@ -274,16 +402,15 @@ export async function runAudit(options: AuditCommandOptions, deps: RunDeps = {})
 
 /** Parse arguments, handle help/errors, and run the audit. Returns the exit code. */
 export async function main(argv: readonly string[], deps: RunDeps = {}): Promise<number> {
-  const writeOut = deps.stdout ?? ((text: string) => process.stdout.write(text));
-  const writeErr = deps.stderr ?? ((text: string) => process.stderr.write(text));
+  const writeOut = deps.stdout ?? ((text: string) => writeToStream(process.stdout, text));
+  const writeErr = deps.stderr ?? ((text: string) => writeToStream(process.stderr, text));
 
   const parsed = parseCliArgs(argv);
   if (parsed.kind === 'help') {
-    writeOut(renderHelp());
-    return 0;
+    return (await writeStdoutOrReportError(writeOut, writeErr, renderHelp(), 'help')) ? 0 : 1;
   }
   if (parsed.kind === 'error') {
-    writeErr(`${parsed.message}\n`);
+    await writeErr(`${parsed.message}\n`);
     return 2;
   }
   return runAudit(parsed.options, deps);
@@ -303,7 +430,7 @@ function isEntryPoint(): boolean {
 async function runEntry(): Promise<void> {
   const controller = new AbortController();
   const onSigint = (): void => {
-    process.stderr.write('\nCancelling…\n');
+    void writeToStream(process.stderr, '\nCancelling…\n').catch(() => {});
     controller.abort();
   };
   process.on('SIGINT', onSigint);
@@ -315,8 +442,10 @@ async function runEntry(): Promise<void> {
 }
 
 if (isEntryPoint()) {
-  runEntry().catch((error: unknown) => {
-    process.stderr.write(`Unexpected error: ${errorMessage(error)}\n`);
+  try {
+    await runEntry();
+  } catch (error: unknown) {
+    await writeToStream(process.stderr, `Unexpected error: ${errorMessage(error)}\n`).catch(() => {});
     process.exitCode = 1;
-  });
+  }
 }

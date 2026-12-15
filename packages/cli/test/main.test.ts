@@ -7,12 +7,16 @@
 import { describe, it, expect } from 'vitest';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { closeSync, openSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
+import { Writable } from 'node:stream';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import type { CrawlOptions, CrawlResult } from '@open-seo/crawler';
 import { WebsiteCrawler } from '@open-seo/crawler';
-import { main, parseCliArgs, runAudit } from '../src/main.js';
+import { main, parseCliArgs, runAudit, writeToStream } from '../src/main.js';
 import { page, crawl, signals } from '../../audits/test/technical/helpers.js';
 
 /** A fake crawler returning a fixed result and counting invocations. */
@@ -268,5 +272,284 @@ describe('runAudit', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+describe('writeToStream', () => {
+  it('waits for write callbacks and backpressure drain before resolving', async () => {
+    const chunks: string[] = [];
+    let settled = false;
+    let releasePending: (() => void) | null = null;
+
+    const stream = new Writable({
+      highWaterMark: 16,
+      write(chunk: Buffer, _encoding, callback) {
+        chunks.push(chunk.toString('utf8'));
+        releasePending = () => callback();
+      },
+    });
+
+    const payload = `${'a'.repeat(70_000)}🚀${'b'.repeat(10_000)}`;
+    const writePromise = writeToStream(stream, payload).then(() => {
+      settled = true;
+    });
+
+    // Wait one tick for the first chunk write to enter the mock stream.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(settled).toBe(false);
+    expect(releasePending).not.toBeNull();
+
+    // Drain each chunk as the stream finishes writing it.
+    while (!settled) {
+      if (releasePending) {
+        const release: () => void = releasePending;
+        releasePending = null;
+        release();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+
+    await writePromise;
+    expect(chunks.join('')).toBe(payload);
+  });
+
+  it('ignores EPIPE errors without throwing', async () => {
+    const stream = new Writable({
+      write(_chunk, _encoding, callback) {
+        const err = Object.assign(new Error('broken pipe'), { code: 'EPIPE' });
+        callback(err);
+      },
+    });
+    await expect(writeToStream(stream, 'report\n')).resolves.toBeUndefined();
+  });
+
+  it('rejects on non-EPIPE stream errors', async () => {
+    const stream = new Writable({
+      write(_chunk, _encoding, callback) {
+        const err = Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+        callback(err);
+      },
+    });
+    await expect(writeToStream(stream, 'report\n')).rejects.toThrow('disk full');
+  });
+
+  it('returns exit code 1 and reports to stderr when stdout fails', async () => {
+    const { crawler } = makeCrawler(sampleResult());
+    const io = collectors();
+    const code = await runAudit(
+      { command: 'audit', url: 'https://example.com/', json: false },
+      {
+        crawler,
+        stdout: async () => {
+          throw new Error('stdout failure');
+        },
+        stderr: io.stderr,
+      }
+    );
+    expect(code).toBe(1);
+    expect(io.err).toContain('stdout failure');
+  });
+});
+
+describe('stdout piping and redirection (child process)', () => {
+  const distMainPath = fileURLToPath(new URL('../dist/main.js', import.meta.url));
+  const distMainUrl = pathToFileURL(distMainPath).href;
+  const distCrawlerUrl = pathToFileURL(fileURLToPath(new URL('../../crawler/dist/index.js', import.meta.url))).href;
+
+  /** Start an ephemeral local HTTP fixture server for real CLI child-process checks. */
+  async function startFixtureServer(bodyHtml = '<!doctype html><html><head><title>Fixture</title></head><body><h1>Hi</h1></body></html>') {
+    const server = createServer((req, res) => {
+      if (req.url === '/robots.txt') {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end(bodyHtml);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const port = (server.address() as AddressInfo).port;
+    return {
+      port,
+      url: `http://localhost:${port}/`,
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  /** Run `main()` in a child process against real `process.stdout`/`process.stderr`. */
+  function runFixtureChild(
+    args: readonly string[],
+    port: number,
+    stdoutFd?: number
+  ): Promise<{ status: number | null; stdout: string; stderr: string }> {
+    const script = [
+      `import { main } from ${JSON.stringify(distMainUrl)};`,
+      `import { WebsiteCrawler } from ${JSON.stringify(distCrawlerUrl)};`,
+      `const port = ${port};`,
+      `const crawler = {`,
+      `  crawl(target, options) {`,
+      `    return new WebsiteCrawler().crawl(target, {`,
+      `      ...options,`,
+      `      clientOptions: {`,
+      `        urlPolicy: { allowedPorts: new Set([port]) },`,
+      `        authorizedTargets: [{ hostname: 'localhost', addresses: ['127.0.0.1'] }],`,
+      `        resolver: async () => ['127.0.0.1'],`,
+      `      },`,
+      `    });`,
+      `  },`,
+      `};`,
+      `process.exitCode = await main(${JSON.stringify(args)}, { crawler });`,
+    ].join('\n');
+
+    return new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+        stdio: ['ignore', stdoutFd ?? 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stdout?.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString('utf8');
+      });
+      child.stderr?.on('data', (chunk: Buffer) => {
+        stderr += chunk.toString('utf8');
+      });
+      child.on('error', reject);
+      child.on('close', (status) => {
+        resolve({ status, stdout, stderr });
+      });
+    });
+  }
+
+  it('emits text report when stdout is a pipe', async () => {
+    const fixture = await startFixtureServer();
+    try {
+      const res = await runFixtureChild(['audit', fixture.url, '--max-pages', '1'], fixture.port);
+      expect(res.status).toBe(0);
+      expect(res.stdout).toContain('Open SEO audit report');
+      expect(res.stdout).toContain(fixture.url);
+      expect(res.stdout).toContain('Pages crawled: 1');
+      expect(res.stderr).toBe('');
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it('writes non-empty text report when stdout is redirected to a file', async () => {
+    const fixture = await startFixtureServer();
+    const file = join(tmpdir(), `open-seo-redir-text-${Date.now()}-${Math.random().toString(16).slice(2)}.txt`);
+    try {
+      const fd = openSync(file, 'w');
+      let res: { status: number | null; stderr: string };
+      try {
+        res = await runFixtureChild(['audit', fixture.url, '--max-pages', '1'], fixture.port, fd);
+      } finally {
+        closeSync(fd);
+      }
+      expect(res.status).toBe(0);
+      const content = await readFile(file, 'utf8');
+      expect(content).toContain('Open SEO audit report');
+      expect(content).toContain(fixture.url);
+      expect(content).toContain('Pages crawled: 1');
+      expect(res.stderr).toBe('');
+    } finally {
+      await rm(file, { force: true });
+      await fixture.close();
+    }
+  });
+
+  it('emits valid JSON when stdout is piped, including large payloads', async () => {
+    const bigHtml = `<!doctype html><html><head><title>Large 🚀 ${'x'.repeat(120_000)}</title></head><body><h1>Hi</h1></body></html>`;
+    const fixture = await startFixtureServer(bigHtml);
+    try {
+      const res = await runFixtureChild(['audit', fixture.url, '--json', '--max-pages', '1'], fixture.port);
+      expect(res.status).toBe(0);
+      expect(res.stderr).toBe('');
+      const parsed = JSON.parse(res.stdout) as { target: { url: string }; status: string; findings: unknown[] };
+      expect(parsed.target.url).toBe(fixture.url);
+      expect(parsed.status).toBe('completed');
+      expect(Array.isArray(parsed.findings)).toBe(true);
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it('produces a complete valid JSON file when stdout is redirected', async () => {
+    const fixture = await startFixtureServer();
+    const file = join(tmpdir(), `open-seo-redir-json-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
+    try {
+      const fd = openSync(file, 'w');
+      let res: { status: number | null; stderr: string };
+      try {
+        res = await runFixtureChild(['audit', fixture.url, '--json', '--max-pages', '1'], fixture.port, fd);
+      } finally {
+        closeSync(fd);
+      }
+      expect(res.status).toBe(0);
+      expect(res.stderr).toBe('');
+      const content = await readFile(file, 'utf8');
+      const parsed = JSON.parse(content) as { target: { url: string }; status: string; findings: unknown[] };
+      expect(parsed.target.url).toBe(fixture.url);
+      expect(parsed.status).toBe('completed');
+    } finally {
+      await rm(file, { force: true });
+      await fixture.close();
+    }
+  });
+
+  it('preserves exit codes and keeps errors on stderr without corrupting JSON stdout', () => {
+    // Exit code 0: --help
+    const helpRes = spawnSync(process.execPath, [distMainPath, '--help'], { encoding: 'utf8' });
+    expect(helpRes.status).toBe(0);
+    expect(helpRes.stdout).toContain('Usage: open-seo');
+    expect(helpRes.stderr).toBe('');
+
+    // Exit code 2: invalid CLI arguments
+    const argErrRes = spawnSync(process.execPath, [distMainPath, 'unknown'], { encoding: 'utf8' });
+    expect(argErrRes.status).toBe(2);
+    expect(argErrRes.stdout).toBe('');
+    expect(argErrRes.stderr).toContain('Unknown command');
+
+    // Exit code 1: SSRF-blocked local URL reports failure on stderr while stdout remains valid JSON
+    const blockedRes = spawnSync(process.execPath, [distMainPath, 'audit', 'http://127.0.0.1:1/', '--json'], {
+      encoding: 'utf8',
+    });
+    expect(blockedRes.status).toBe(1);
+    expect(blockedRes.stderr).toContain('Audit module "technical-seo" failed:');
+    const parsed = JSON.parse(blockedRes.stdout) as { modules: Array<{ status: string; error?: { message: string } }> };
+    expect(parsed.modules[0]?.status).toBe('failed');
+  });
+
+  it('preserves existing --output behavior in child process', async () => {
+    const fixture = await startFixtureServer();
+    const file = join(tmpdir(), `open-seo-output-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
+    try {
+      const res = await runFixtureChild(['audit', fixture.url, '--json', '--max-pages', '1', '--output', file], fixture.port);
+      expect(res.status).toBe(0);
+      expect(res.stdout).toBe('');
+      expect(res.stderr).toContain(`Report saved to ${file}`);
+      const content = await readFile(file, 'utf8');
+      const parsed = JSON.parse(content) as { target: { url: string }; status: string };
+      expect(parsed.target.url).toBe(fixture.url);
+      expect(parsed.status).toBe('completed');
+    } finally {
+      await rm(file, { force: true });
+      await fixture.close();
+    }
+  });
+
+  it('handles broken stdout pipe (EPIPE) without crashing with unhandled error', async () => {
+    const child = spawn(process.execPath, [distMainPath, '--help'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.stdout.destroy();
+    let stderr = '';
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8');
+    });
+    const code = await new Promise<number | null>((resolve) => {
+      child.on('close', (exitCode) => resolve(exitCode));
+    });
+    expect(code).toBe(0);
+    expect(stderr).not.toContain("Unhandled 'error' event");
   });
 });
