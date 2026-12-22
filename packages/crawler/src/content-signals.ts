@@ -40,6 +40,77 @@ export interface ParagraphObservation {
   readonly extractionMethod: 'content-region';
 }
 
+/** Bounded summary of a heading and the content blocks before the next heading. */
+export interface ContentSectionSummary {
+  readonly order: number;
+  readonly headingLevel: number;
+  readonly headingText: string;
+  readonly paragraphCount: number;
+  readonly listCount: number;
+  readonly tableCount: number;
+  readonly wordCount: number;
+  /** First non-empty paragraph following the heading (<= 512 chars), or null. */
+  readonly leadParagraphSnippet: string | null;
+  readonly leadParagraphWordCount: number;
+  readonly hasFollowingContent: boolean;
+}
+
+/**
+ * A bounded <details>/<summary> disclosure observation.
+ *
+ * Static HTML only: `hasOpenAttribute` reports the raw `open` attribute and is
+ * NOT a claim that collapsed content is initially visible.
+ */
+export interface DisclosureObservation {
+  /** Normalized <summary> text (<= 256 chars), or null when absent/empty. */
+  readonly summaryText: string | null;
+  /** Bounded normalized text of the answer content excluding <summary> and nested <details> (<= 512 chars). */
+  readonly answerSnippet: string | null;
+  /** Whether the static HTML <details> element carries an `open` attribute. */
+  readonly hasOpenAttribute: boolean;
+  /** 0-based DOM order among disclosure/definition observations in the region. */
+  readonly order: number;
+  /** True when the disclosure DOM grouping was ambiguous or malformed. */
+  readonly ambiguous: boolean;
+}
+
+/**
+ * A bounded <dl> definition group observation.
+ *
+ * Terms and definitions are retained as DOM-ordered arrays; the extractor never
+ * independently pairs a term with a definition when grouping is ambiguous.
+ */
+export interface DefinitionGroupObservation {
+  /** Normalized <dt> texts in DOM order (<= 256 chars each). */
+  readonly terms: readonly string[];
+  /** Normalized <dd> texts in DOM order (<= 512 chars each). */
+  readonly definitions: readonly string[];
+  /** 0-based DOM order among disclosure/definition observations in the region. */
+  readonly order: number;
+  /** True when the <dl> DOM grouping was ambiguous or malformed. */
+  readonly ambiguous: boolean;
+}
+
+/**
+ * Per-signal extraction completeness.
+ *
+ * Each flag describes only the evidence collection it names: `true` means that
+ * collection was extracted without hitting its own limits; `false` means its
+ * observations may be partial. `text` covers the shared text stream used for
+ * `wordCount` and section word counts. This is independent of the aggregate
+ * `ContentSignals.extractionComplete` flag, which remains unchanged: an
+ * unrelated limit (for example, images) does not invalidate other signals.
+ */
+export interface ContentExtractionCompleteness {
+  readonly headings: boolean;
+  readonly paragraphs: boolean;
+  readonly sections: boolean;
+  readonly disclosures: boolean;
+  readonly definitionGroups: boolean;
+  readonly images: boolean;
+  readonly text: boolean;
+}
+
 /** How the main content region was selected. */
 export type RegionSelectionMethod = 'main' | 'article' | 'role-main' | 'body-fallback';
 
@@ -59,8 +130,16 @@ export interface ContentSignals {
   readonly images: readonly ImageObservation[];
   /** Bounded paragraph observations for cross-page repetition analysis. */
   readonly paragraphs: readonly ParagraphObservation[];
-  /** False when any extraction limit was reached. */
+  /** Optional DOM-ordered heading-to-content section summaries (bounded). */
+  readonly sections?: readonly ContentSectionSummary[];
+  /** Optional DOM-ordered <details>/<summary> disclosure observations (bounded). */
+  readonly disclosures?: readonly DisclosureObservation[];
+  /** Optional DOM-ordered <dl> definition groups (bounded). */
+  readonly definitionGroups?: readonly DefinitionGroupObservation[];
+  /** False when any extraction limit was reached (unchanged aggregate flag). */
   readonly extractionComplete: boolean;
+  /** Optional per-signal completeness; older signals fall back to extractionComplete. */
+  readonly extractionCompleteness?: ContentExtractionCompleteness;
   readonly retrievedAt: Date;
 }
 
@@ -78,6 +157,16 @@ const LIMITS = {
   textBytes: 250 * 1024,
   paragraphs: 100,
   paragraphSnippet: 512,
+  sections: 100,
+  sectionHeading: 256,
+  disclosures: 100,
+  disclosureSummary: 256,
+  disclosureAnswer: 512,
+  definitionGroups: 100,
+  definitionTerm: 256,
+  definitionText: 512,
+  termsPerGroup: 20,
+  definitionsPerGroup: 20,
   maxDepth: 10_000,
 } as const;
 
@@ -100,6 +189,27 @@ function normalize(input: string): string {
   return input.replace(/\s+/g, ' ').trim();
 }
 
+/** Elements whose text is never reused in disclosure/definition observations. */
+const NESTED_TEXT_SKIP = new Set([
+  'script', 'style', 'template', 'noscript',
+  'nav', 'header', 'footer',
+  'details', 'dl',
+]);
+
+/** Collect text for the new bounded observations, skipping excluded/nested regions. */
+function collectObservedText(node: P5Node): string {
+  if (node.tagName && NESTED_TEXT_SKIP.has(node.tagName)) return '';
+  if (node.nodeName === '#text' && node.value) return node.value;
+  if (!node.childNodes) return '';
+  let out = '';
+  for (const child of node.childNodes) out += collectObservedText(child);
+  return out;
+}
+
+function truncate(text: string, limit: number): { text: string; truncated: boolean } {
+  return text.length <= limit ? { text, truncated: false } : { text: text.slice(0, limit), truncated: true };
+}
+
 /**
  * Extract bounded content signals from HTML.
  */
@@ -120,7 +230,19 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
       headings: [],
       images: [],
       paragraphs: [],
+      sections: [],
+      disclosures: [],
+      definitionGroups: [],
       extractionComplete: false,
+      extractionCompleteness: {
+        headings: false,
+        paragraphs: false,
+        sections: false,
+        disclosures: false,
+        definitionGroups: false,
+        images: false,
+        text: false,
+      },
       retrievedAt,
     };
   }
@@ -150,6 +272,20 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
   else if (body) { region = body; method = 'body-fallback'; }
 
   let extractionComplete = true;
+  const completeness = {
+    headings: true,
+    paragraphs: true,
+    sections: true,
+    disclosures: true,
+    definitionGroups: true,
+    images: true,
+    text: true,
+  };
+  /** Keep the aggregate flag and only the named signal's scoped flag in sync. */
+  const markIncomplete = (...signals: Array<keyof ContentExtractionCompleteness>): void => {
+    extractionComplete = false;
+    for (const signal of signals) completeness[signal] = false;
+  };
   let textBudget = 0;
   const textParts: string[] = [];
   let paragraphCount = 0;
@@ -158,37 +294,237 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
   let tableCount = 0;
   const headings: HeadingObservation[] = [];
   const paragraphs: ParagraphObservation[] = [];
+  interface MutableSection {
+    order: number;
+    headingLevel: number;
+    headingText: string;
+    paragraphCount: number;
+    listCount: number;
+    tableCount: number;
+    leadParagraphSnippet: string | null;
+    leadParagraphWordCount: number;
+    textParts: string[];
+  }
+  const mutableSections: MutableSection[] = [];
+  let currentSection: MutableSection | null = null;
   const NON_CONTENT = new Set(['nav', 'header', 'footer']);
 
-  // Walk the selected region for structural stats + text.
-  const walkRegion = (node: P5Node, depth: number): void => {
-    if (depth > LIMITS.maxDepth) { extractionComplete = false; return; }
+  const disclosures: DisclosureObservation[] = [];
+  const definitionGroups: DefinitionGroupObservation[] = [];
+  /** Shared counter keeps disclosure and definition observations in DOM order. */
+  let observationOrder = 0;
+
+  interface MutableDefinitionGroup {
+    terms: string[];
+    definitions: string[];
+    ambiguous: boolean;
+  }
+
+  /** Extract one bounded <details>/<summary> observation (no second parse). */
+  const addDisclosure = (node: P5Node): void => {
+    if (disclosures.length >= LIMITS.disclosures) {
+      markIncomplete('disclosures');
+      return;
+    }
+
+    const summaries = (node.childNodes ?? []).filter((child) => child.tagName === 'summary');
+    const summaryRaw = summaries.length === 0
+      ? ''
+      : normalize(summaries.map((s) => collectObservedText(s)).join(' '));
+    const summary = truncate(summaryRaw, LIMITS.disclosureSummary);
+    if (summary.truncated) markIncomplete('disclosures');
+
+    const answerParts: string[] = [];
+    for (const child of node.childNodes ?? []) {
+      // Nested disclosures/definition lists are separate observations; never fold
+      // their text into the parent disclosure's answer summary.
+      if (child.tagName === 'summary' || child.tagName === 'details' || child.tagName === 'dl') continue;
+      if (child.tagName && NESTED_TEXT_SKIP.has(child.tagName)) continue;
+      answerParts.push(collectObservedText(child));
+    }
+    const answerRaw = answerParts.join(' ');
+    const answer = truncate(normalize(answerRaw), LIMITS.disclosureAnswer);
+    if (answer.truncated) markIncomplete('disclosures');
+
+    disclosures.push({
+      summaryText: summaryRaw === '' ? null : summary.text,
+      answerSnippet: answerRaw.trim() === '' ? null : answer.text,
+      // Raw static attribute only: absence does not prove initial visibility.
+      hasOpenAttribute: attr(node, 'open') !== undefined,
+      order: observationOrder++,
+      ambiguous: summaries.length > 1,
+    });
+  };
+
+  /** Extract DOM-faithful <dl> groups; terms and definitions are never auto-paired. */
+  const addDefinitionGroups = (node: P5Node): void => {
+    const groups: MutableDefinitionGroup[] = [];
+    let current: MutableDefinitionGroup | null = null;
+
+    const markStrayText = (text: string): void => {
+      if (text === '') return;
+      if (current === null) {
+        current = { terms: [], definitions: [], ambiguous: true };
+        groups.push(current);
+      } else {
+        current.ambiguous = true;
+      }
+    };
+
+    const consume = (child: P5Node): void => {
+      if (child.nodeName === '#text') {
+        markStrayText(normalize(child.value ?? ''));
+        return;
+      }
+      const tag = child.tagName;
+      if (!tag || NESTED_TEXT_SKIP.has(tag)) return; // excluded/nested regions handled elsewhere
+
+      if (tag === 'dt') {
+        // A new group starts only after definitions; consecutive <dt> share a group.
+        if (current === null || current.definitions.length > 0) {
+          current = { terms: [], definitions: [], ambiguous: false };
+          groups.push(current);
+        }
+        const bounded = truncate(normalize(collectObservedText(child)), LIMITS.definitionTerm);
+        if (bounded.truncated) markIncomplete('definitionGroups');
+        if (bounded.text === '') current.ambiguous = true;
+        else if (current.terms.length < LIMITS.termsPerGroup) current.terms.push(bounded.text);
+        else markIncomplete('definitionGroups');
+        return;
+      }
+
+      if (tag === 'dd') {
+        // A definition with no preceding term cannot be paired reliably.
+        if (current === null || current.terms.length === 0) {
+          current = { terms: [], definitions: [], ambiguous: true };
+          groups.push(current);
+        }
+        const bounded = truncate(normalize(collectObservedText(child)), LIMITS.definitionText);
+        if (bounded.truncated) markIncomplete('definitionGroups');
+        if (bounded.text === '') current.ambiguous = true;
+        else if (current.definitions.length < LIMITS.definitionsPerGroup) {
+          current.definitions.push(bounded.text);
+        } else {
+          markIncomplete('definitionGroups');
+        }
+        return;
+      }
+
+      if (tag === 'div') {
+        // HTML5 <div> wrappers delimit their own group; never pair a definition
+        // in one wrapper with a term from another wrapper.
+        current = null;
+        for (const grandchild of child.childNodes ?? []) consume(grandchild);
+        return;
+      }
+
+      markStrayText(normalize(collectObservedText(child)));
+    };
+
+    for (const child of node.childNodes ?? []) consume(child);
+
+    for (const group of groups) {
+      if (group.terms.length === 0 && group.definitions.length === 0) continue;
+      if (definitionGroups.length >= LIMITS.definitionGroups) {
+        markIncomplete('definitionGroups');
+        continue;
+      }
+      definitionGroups.push({
+        terms: group.terms,
+        definitions: group.definitions,
+        order: observationOrder++,
+        ambiguous: group.ambiguous,
+      });
+    }
+  };
+
+  // Walk the selected region for structural stats, text, and DOM-ordered sections.
+  const walkRegion = (
+    node: P5Node,
+    depth: number,
+    insideList: boolean,
+    insideTable: boolean,
+    insideParagraph: boolean,
+    insideHeading: boolean
+  ): void => {
+    if (depth > LIMITS.maxDepth) {
+      markIncomplete('headings', 'paragraphs', 'sections', 'disclosures', 'definitionGroups', 'text');
+      return;
+    }
     if (node.tagName && (SKIP_TAGS.has(node.tagName) || NON_CONTENT.has(node.tagName))) return;
+
+    let nextInsideList = insideList;
+    let nextInsideTable = insideTable;
+    let nextInsideParagraph = insideParagraph;
+    let nextInsideHeading = insideHeading;
 
     if (node.tagName === 'p') {
       paragraphCount += 1;
       const rawText = normalize(collectText(node));
+      const pWords = rawText === '' ? 0 : rawText.split(' ').filter(Boolean).length;
       if (paragraphs.length < LIMITS.paragraphs) {
         paragraphs.push({
           fingerprint: fingerprint(rawText.toLowerCase()),
           snippet: rawText.slice(0, LIMITS.paragraphSnippet),
-          wordCount: rawText === '' ? 0 : rawText.split(' ').filter(Boolean).length,
+          wordCount: pWords,
           order: paragraphs.length,
           extractionMethod: 'content-region',
         });
       } else {
-        extractionComplete = false;
+        markIncomplete('paragraphs');
       }
-    } else if (node.tagName === 'ul' || node.tagName === 'ol') listCount += 1;
-    else if (node.tagName === 'li') listItemCount += 1;
-    else if (node.tagName === 'table') tableCount += 1;
-    else if (node.tagName && /^h[1-6]$/.test(node.tagName)) {
+      if (currentSection !== null && !insideHeading && !insideParagraph) {
+        currentSection.paragraphCount += 1;
+        if (currentSection.leadParagraphSnippet === null && rawText !== '') {
+          currentSection.leadParagraphSnippet = rawText.slice(0, LIMITS.paragraphSnippet);
+          currentSection.leadParagraphWordCount = pWords;
+        }
+      }
+      nextInsideParagraph = true;
+    } else if (node.tagName === 'ul' || node.tagName === 'ol') {
+      listCount += 1;
+      if (currentSection !== null && !insideHeading && !insideList) {
+        currentSection.listCount += 1;
+      }
+      nextInsideList = true;
+    } else if (node.tagName === 'li') {
+      listItemCount += 1;
+    } else if (node.tagName === 'table') {
+      tableCount += 1;
+      if (currentSection !== null && !insideHeading && !insideTable) {
+        currentSection.tableCount += 1;
+      }
+      nextInsideTable = true;
+    } else if (node.tagName && /^h[1-6]$/.test(node.tagName)) {
       const level = Number(node.tagName[1]);
+      const headingText = normalize(collectText(node));
       if (headings.length < LIMITS.headings) {
-        headings.push({ level, text: normalize(collectText(node)) });
+        headings.push({ level, text: headingText });
       } else {
-        extractionComplete = false;
+        markIncomplete('headings');
       }
+      if (mutableSections.length < LIMITS.sections) {
+        currentSection = {
+          order: mutableSections.length,
+          headingLevel: level,
+          headingText: headingText.slice(0, LIMITS.sectionHeading),
+          paragraphCount: 0,
+          listCount: 0,
+          tableCount: 0,
+          leadParagraphSnippet: null,
+          leadParagraphWordCount: 0,
+          textParts: [],
+        };
+        mutableSections.push(currentSection);
+      } else {
+        markIncomplete('sections');
+        currentSection = null;
+      }
+      nextInsideHeading = true;
+    } else if (node.tagName === 'details') {
+      addDisclosure(node);
+    } else if (node.tagName === 'dl') {
+      addDefinitionGroups(node);
     }
 
     if (node.nodeName === '#text' && node.value) {
@@ -196,14 +532,48 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
       if (textBudget + value.length <= LIMITS.textBytes) {
         textParts.push(value);
         textBudget += value.length;
+        if (currentSection !== null && !insideHeading) {
+          currentSection.textParts.push(value);
+        }
       } else {
-        extractionComplete = false;
+        // Only the shared text stream is affected here; section word counts are
+        // derived from it and are reconciled after the walk below.
+        markIncomplete('text');
       }
     }
 
-    if (node.childNodes) for (const child of node.childNodes) walkRegion(child, depth + 1);
+    if (node.childNodes) {
+      for (const child of node.childNodes) {
+        walkRegion(
+          child,
+          depth + 1,
+          nextInsideList,
+          nextInsideTable,
+          nextInsideParagraph,
+          nextInsideHeading
+        );
+      }
+    }
   };
-  if (region) walkRegion(region, 0);
+  if (region) walkRegion(region, 0, false, false, false, false);
+
+  // Section word counts come from the shared text stream, so exhausted text
+  // can undercount sections even though their headings/blocks were captured.
+  // With no sections there is nothing to undercount.
+  if (!completeness.text && mutableSections.length > 0) completeness.sections = false;
+
+  const sections: ContentSectionSummary[] = mutableSections.map((s) => ({
+    order: s.order,
+    headingLevel: s.headingLevel,
+    headingText: s.headingText,
+    paragraphCount: s.paragraphCount,
+    listCount: s.listCount,
+    tableCount: s.tableCount,
+    wordCount: normalize(s.textParts.join(' ')).split(' ').filter((w) => w !== '').length,
+    leadParagraphSnippet: s.leadParagraphSnippet,
+    leadParagraphWordCount: s.leadParagraphWordCount,
+    hasFollowingContent: s.paragraphCount > 0 || s.listCount > 0 || s.tableCount > 0,
+  }));
 
   const wordCount = normalize(textParts.join(' ')).split(' ').filter((w) => w !== '').length;
 
@@ -224,7 +594,7 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
           decoding: attr(node, 'decoding') ?? null,
         });
       } else {
-        extractionComplete = false;
+        markIncomplete('images');
       }
     }
     if (node.childNodes) for (const child of node.childNodes) walkImages(child, depth + 1);
@@ -243,7 +613,11 @@ export function extractContentSignals(html: string, retrievedAt: Date = new Date
     headings,
     images,
     paragraphs,
+    sections,
+    disclosures,
+    definitionGroups,
     extractionComplete,
+    extractionCompleteness: completeness,
     retrievedAt,
   };
 }

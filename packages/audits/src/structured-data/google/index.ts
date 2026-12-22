@@ -164,30 +164,32 @@ function googlePolicyFindings(
 ): Finding[] {
   const findings: Finding[] = [];
 
-  // Structured data present on the page it describes (inherently true here).
-  findings.push(
-    makeFinding({
-      module: GOOGLE_FEATURE_MODULE_ID,
-      rule: 'google-policy-structured-data-present',
-      title: 'Structured data present on page',
-      description: 'Structured data was observed on the audited page.',
-      severity: 'info',
-      impact: 'low',
-      page,
-      url: page.finalUrl,
-      evidenceContent: `observations=${sd.observations.length}`,
-      recommendation: 'No action; informational.',
-      measurementState: {
-        kind: 'measured',
-        evidence: {
-          content: `observations=${sd.observations.length}`,
-          sourceUrl: page.finalUrl,
-          retrievedAt: new Date(),
+  // Emit only when at least one structured data observation was extracted.
+  if (sd.observations.length > 0) {
+    findings.push(
+      makeFinding({
+        module: GOOGLE_FEATURE_MODULE_ID,
+        rule: 'google-policy-structured-data-present',
+        title: 'Structured data present on page',
+        description: 'Structured data was observed on the audited page.',
+        severity: 'info',
+        impact: 'low',
+        page,
+        url: page.finalUrl,
+        evidenceContent: `observations=${sd.observations.length}`,
+        recommendation: 'No action; informational.',
+        measurementState: {
+          kind: 'measured',
+          evidence: {
+            content: `observations=${sd.observations.length}`,
+            sourceUrl: page.finalUrl,
+            retrievedAt: new Date(),
+          },
         },
-      },
-      suffix: `${page.finalUrl}:structured-data-present`,
-    })
-  );
+        suffix: `${page.finalUrl}:structured-data-present`,
+      })
+    );
+  }
 
   // Page HTTP accessible.
   if (page.httpStatus !== null && page.httpStatus >= 200 && page.httpStatus < 300) {

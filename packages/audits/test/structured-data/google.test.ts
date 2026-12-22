@@ -793,6 +793,28 @@ describe('google feature integration', () => {
     expect(findings.filter((f) => f.rule.includes('movie'))).toHaveLength(0);
   });
 
+  it('omits google-policy-structured-data-present when observations is empty', () => {
+    const findings = googleFeatureRule(ctx(crawl([p([])])));
+    expect(byRule(findings, 'google-policy-structured-data-present')).toHaveLength(0);
+    expect(byRule(findings, 'google-policy-http-accessible')).toHaveLength(1);
+  });
+
+  it('emits google-policy-structured-data-present only when observations exist', async () => {
+    const empty = await new TechnicalSeoAuditModule(
+      new CountingCrawler(crawl([page({ structuredData: sd([]) })]))
+    ).execute(target, context());
+    expect(byRule(empty.findings, 'no-structured-data')).toHaveLength(1);
+    expect(byRule(empty.findings, 'google-policy-structured-data-present')).toHaveLength(0);
+
+    const present = await new TechnicalSeoAuditModule(
+      new CountingCrawler(crawl([page({ structuredData: sd([gObs({ types: ['Article'] })]) })]))
+    ).execute(target, context());
+    expect(byRule(present.findings, 'no-structured-data')).toHaveLength(0);
+    const presentFinding = byRule(present.findings, 'google-policy-structured-data-present');
+    expect(presentFinding).toHaveLength(1);
+    expect(presentFinding[0]!.evidence!.content).toBe('observations=1');
+  });
+
   it('is deterministic', async () => {
     const build = () =>
       new TechnicalSeoAuditModule(

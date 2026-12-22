@@ -16,6 +16,8 @@ import { TECHNICAL_RULES } from './rules/index.js';
 import { SITE_RULES } from './site-rules/index.js';
 import { ONPAGE_SITE_RULES } from '../onpage/index.js';
 import { STRUCTURED_DATA_SITE_RULES } from '../structured-data/index.js';
+import { GEO_SITE_RULES, AI_CRAWLER_TOKENS } from '../geo/index.js';
+import { AEO_SITE_RULES } from '../aeo/index.js';
 
 /** Minimal crawler dependency (satisfied by WebsiteCrawler). */
 export interface CrawlProvider {
@@ -55,20 +57,25 @@ export class TechnicalSeoAuditModule implements AuditModule {
     this.crawler = crawler;
     this.crawlOptions = options.crawlOptions ?? {};
     this.rules = options.rules ?? TECHNICAL_RULES;
-    // On-page rules reuse the same CrawlResult (one crawl per audit).
+    // On-page, structured-data, GEO, and AEO rules reuse the same CrawlResult (one crawl per audit).
     this.siteRules = options.siteRules ?? [
       ...SITE_RULES,
       ...ONPAGE_SITE_RULES,
       ...STRUCTURED_DATA_SITE_RULES,
+      ...GEO_SITE_RULES,
+      ...AEO_SITE_RULES,
     ];
   }
 
   async execute(target: AuditTarget, context: AuditContext): Promise<AuditModuleResult> {
     let crawl: CrawlResult;
     try {
-      // Exactly one crawl per execution; pass through the AbortSignal.
+      // Exactly one crawl per execution; merge GEO tokens without losing caller options or AbortSignal.
+      const callerTokens = this.crawlOptions.robotsAuditTokens ?? [];
+      const mergedRobotsAuditTokens = [...new Set([...AI_CRAWLER_TOKENS, ...callerTokens])];
       crawl = await this.crawler.crawl(target.url, {
         ...this.crawlOptions,
+        robotsAuditTokens: mergedRobotsAuditTokens,
         signal: context.signal,
       });
     } catch (error) {

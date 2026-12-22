@@ -63,12 +63,16 @@ export {
   parseRobots,
   policyFor,
   fetchRobots,
+  fetchRobotsResult,
+  evaluateRobotsToken,
   RobotsPolicy,
   OPEN_SEO_USER_AGENT,
   ROBOTS_MAX_BYTES,
   ROBOTS_CACHE_TTL_MS,
+  MAX_ROBOTS_PATTERN_EVIDENCE,
   type ParsedRobots,
   type RobotsRule,
+  type RobotsFetchResult,
 } from './robots.js';
 
 export {
@@ -124,6 +128,10 @@ export {
   type HeadingObservation,
   type ImageObservation,
   type ParagraphObservation,
+  type ContentSectionSummary,
+  type ContentExtractionCompleteness,
+  type DisclosureObservation,
+  type DefinitionGroupObservation,
   type RegionSelectionMethod,
 } from './content-signals.js';
 
@@ -154,5 +162,8 @@ export {
   type CrawlStats,
   type DiscoverySource,
   type RobotsInfo,
+  type RobotsTokenOutcome,
+  type RobotsRuleMatch,
+  type RobotsTokenPolicy,
   type SitemapInfo,
 } from './crawl-types.js';

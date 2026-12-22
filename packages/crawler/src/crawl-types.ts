@@ -89,12 +89,46 @@ export interface CrawlStats {
   readonly durationMs: number;
 }
 
+/** Outcome of evaluating a single robots.txt product token against a path. */
+export type RobotsTokenOutcome =
+  | 'allowed-explicit'
+  | 'disallowed-explicit'
+  | 'allowed-wildcard'
+  | 'disallowed-wildcard'
+  | 'allowed-implicit';
+
+/** Winning allow/disallow rule match for a robots token evaluation. */
+export interface RobotsRuleMatch {
+  readonly type: 'allow' | 'disallow';
+  /** Bounded pattern string for evidence (capped at MAX_ROBOTS_PATTERN_EVIDENCE). */
+  readonly pattern: string;
+  /** True when the original pattern exceeded the evidence length cap. */
+  readonly patternTruncated?: boolean;
+}
+
+/** Bounded robots.txt evaluation result for a single caller-supplied token. */
+export interface RobotsTokenPolicy {
+  /** Exact evaluated product token (as supplied by caller). */
+  readonly token: string;
+  /** Normalized URL path (pathname + search) evaluated against the policy. */
+  readonly path: string;
+  readonly outcome: RobotsTokenOutcome;
+  readonly allowed: boolean;
+  readonly matchedGroup: 'explicit' | 'wildcard' | 'none';
+  /** Lowercased matched agent token, '*', or null when implicit. */
+  readonly matchedAgent: string | null;
+  /** Winning allow/disallow rule, or null when no rule matched the path. */
+  readonly winningRule: RobotsRuleMatch | null;
+}
+
 /** Robots policy summary included in the result. */
 export interface RobotsInfo {
   readonly status: 'parsed' | 'unavailable' | 'failClosed' | 'rateLimited' | 'notFetched';
   readonly allowed: boolean;
   readonly crawlDelayMs?: number;
   readonly sitemaps: readonly string[];
+  /** Bounded per-token policy evaluations (only for caller-supplied robotsAuditTokens). */
+  readonly tokenPolicies?: readonly RobotsTokenPolicy[];
 }
 
 /** A duplicate sitemap entry observation. */
@@ -158,6 +192,8 @@ export interface CrawlOptions {
   readonly signal?: AbortSignal;
   readonly userAgent?: string;
   readonly followSitemaps?: boolean;
+  /** Optional caller-supplied robots.txt product tokens to evaluate in memory. */
+  readonly robotsAuditTokens?: readonly string[];
   /** Options forwarded to SafeHttpClient (authorization, limits, resolver). */
   readonly clientOptions?: SafeHttpClientOptions;
 }

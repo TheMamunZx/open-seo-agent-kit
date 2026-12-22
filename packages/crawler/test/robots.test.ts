@@ -8,7 +8,10 @@ import {
   parseRobots,
   policyFor,
   fetchRobots,
+  fetchRobotsResult,
+  evaluateRobotsToken,
   OPEN_SEO_USER_AGENT,
+  MAX_ROBOTS_PATTERN_EVIDENCE,
 } from '../src/robots.js';
 import { SafeHttpClient } from '../src/http.js';
 
@@ -275,5 +278,189 @@ describe('robots fetch status handling', () => {
     const policy = await fetchRobots(clientFor(port), `http://localhost:${port}`);
     expect(policy.status).toBe('parsed');
     expect(policy.isAllowed('/big/x')).toBe(false);
+  });
+
+  it('fetchRobotsResult retains parsed document internally while keeping fetchRobots behavior', async () => {
+    const port = await startServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end('User-agent: ExampleBot\nDisallow: /no/\n');
+    });
+    const result = await fetchRobotsResult(clientFor(port), `http://localhost:${port}`);
+    expect(result.policy.status).toBe('parsed');
+    expect(result.policy.isAllowed('/no/')).toBe(true); // OpenSEO unaffected
+    expect(result.parsed).toBeDefined();
+    expect(evaluateRobotsToken(result.parsed!, 'ExampleBot', '/no/page').outcome).toBe(
+      'disallowed-explicit'
+    );
+  });
+});
+
+describe('RFC 9309 evaluateRobotsToken', () => {
+  const evalToken = (content: string, token: string, path: string) =>
+    evaluateRobotsToken(parseRobots(content), token, path);
+
+  it('matches exact product token case-insensitively without prefix collisions', () => {
+    const content = `
+User-agent: claude
+Disallow: /prefix-only/
+
+User-agent: claudebot
+Disallow: /exact/
+`;
+    const exact = evalToken(content, 'ClaudeBot', '/exact/page');
+    expect(exact.outcome).toBe('disallowed-explicit');
+    expect(exact.matchedGroup).toBe('explicit');
+    expect(exact.matchedAgent).toBe('claudebot');
+    expect(exact.winningRule).toEqual({ type: 'disallow', pattern: '/exact/' });
+
+    // Prefix group 'claude' must NOT match 'Claude-SearchBot'.
+    const other = evalToken(content, 'Claude-SearchBot', '/prefix-only/page');
+    expect(other.outcome).toBe('allowed-implicit');
+    expect(other.matchedGroup).toBe('none');
+  });
+
+  it('merges multiple matching groups for the same token', () => {
+    const content = `
+User-agent: TokenA
+Disallow: /one/
+
+User-agent: tokena
+Disallow: /two/
+Allow: /two/ok
+`;
+    expect(evalToken(content, 'TokenA', '/one/x').outcome).toBe('disallowed-explicit');
+    expect(evalToken(content, 'TokenA', '/two/x').outcome).toBe('disallowed-explicit');
+    expect(evalToken(content, 'TokenA', '/two/ok').outcome).toBe('allowed-explicit');
+  });
+
+  it('falls back to wildcard only when no explicit group matches', () => {
+    const content = `
+User-agent: *
+Disallow: /
+
+User-agent: AllowedBot
+Disallow: /private/
+`;
+    const wild = evalToken(content, 'OtherBot', '/public/');
+    expect(wild.outcome).toBe('disallowed-wildcard');
+    expect(wild.matchedGroup).toBe('wildcard');
+    expect(wild.matchedAgent).toBe('*');
+
+    const explicit = evalToken(content, 'AllowedBot', '/public/');
+    expect(explicit.outcome).toBe('allowed-explicit');
+    expect(explicit.matchedGroup).toBe('explicit');
+    expect(explicit.winningRule).toBeNull();
+  });
+
+  it('returns allowed-implicit when no explicit or wildcard group exists', () => {
+    const res = evalToken('User-agent: SomeOther\nDisallow: /\n', 'MyBot', '/anything');
+    expect(res).toEqual({
+      token: 'MyBot',
+      path: '/anything',
+      outcome: 'allowed-implicit',
+      allowed: true,
+      matchedGroup: 'none',
+      matchedAgent: null,
+      winningRule: null,
+    });
+  });
+
+  it('ignores empty Allow and Disallow rules while keeping explicit group active', () => {
+    const content = `
+User-agent: *
+Disallow: /
+
+User-agent: EmptyGroupBot
+Disallow:
+Allow:
+`;
+    const res = evalToken(content, 'EmptyGroupBot', '/secret');
+    expect(res.outcome).toBe('allowed-explicit');
+    expect(res.matchedGroup).toBe('explicit');
+    expect(res.winningRule).toBeNull();
+  });
+
+  it('uses longest normalized UTF-8 octet length and lets Allow win ties', () => {
+    const content = `
+User-agent: *
+Disallow: /dir/
+Allow: /dir/page
+Disallow: /tie/
+Allow: /tie/
+`;
+    const longest = evalToken(content, 'Bot', '/dir/page');
+    expect(longest.outcome).toBe('allowed-wildcard');
+    expect(longest.winningRule).toEqual({ type: 'allow', pattern: '/dir/page' });
+
+    const tie = evalToken(content, 'Bot', '/tie/');
+    expect(tie.outcome).toBe('allowed-wildcard');
+    expect(tie.winningRule).toEqual({ type: 'allow', pattern: '/tie/' });
+  });
+
+  it('normalizes UTF-8 and unreserved percent-encoding while preserving reserved octets', () => {
+    const content = `
+User-agent: *
+Disallow: /café/
+Disallow: /%7euser/
+Disallow: /a%2fb/
+Disallow: /lit%2a/
+Disallow: /end%24
+`;
+    // Raw UTF-8 pattern matches percent-encoded URL pathname (any hex case).
+    const utf8 = evalToken(content, 'Bot', '/caf%c3%a9/post');
+    expect(utf8.outcome).toBe('disallowed-wildcard');
+    expect(utf8.path).toBe('/caf%C3%A9/post');
+
+    // Unreserved %7e normalizes to '~'.
+    const unreserved = evalToken(content, 'Bot', '/~user/profile');
+    expect(unreserved.outcome).toBe('disallowed-wildcard');
+    expect(unreserved.path).toBe('/~user/profile');
+
+    // Reserved %2F must NOT match literal '/'.
+    expect(evalToken(content, 'Bot', '/a/b/').outcome).toBe('allowed-wildcard');
+    expect(evalToken(content, 'Bot', '/a%2Fb/').outcome).toBe('disallowed-wildcard');
+
+    // Encoded %2A must NOT act as wildcard '*'.
+    expect(evalToken(content, 'Bot', '/litxyz/').outcome).toBe('allowed-wildcard');
+    expect(evalToken(content, 'Bot', '/lit%2a/').outcome).toBe('disallowed-wildcard');
+
+    // Encoded %24 must NOT act as trailing '$' anchor.
+    expect(evalToken(content, 'Bot', '/end').outcome).toBe('allowed-wildcard');
+    expect(evalToken(content, 'Bot', '/end%24/more').outcome).toBe('disallowed-wildcard');
+  });
+
+  it('handles * and trailing $ safely including mid-pattern $ and repeated wildcards', () => {
+    const content = `
+User-agent: *
+Disallow: /*.pdf$
+Disallow: /price$5/
+Disallow: /a*****b$
+`;
+    expect(evalToken(content, 'Bot', '/file.pdf').outcome).toBe('disallowed-wildcard');
+    expect(evalToken(content, 'Bot', '/file.pdf?v=1').outcome).toBe('allowed-wildcard');
+    expect(evalToken(content, 'Bot', '/price$5/item').outcome).toBe('disallowed-wildcard');
+    expect(evalToken(content, 'Bot', '/axxxb').outcome).toBe('disallowed-wildcard');
+    expect(evalToken(content, 'Bot', '/axxxb/c').outcome).toBe('allowed-wildcard');
+  });
+
+  it('caps winning-rule pattern evidence length at MAX_ROBOTS_PATTERN_EVIDENCE', () => {
+    const longPattern = '/' + 'a'.repeat(MAX_ROBOTS_PATTERN_EVIDENCE + 50);
+    const res = evalToken(`User-agent: *\nDisallow: ${longPattern}\n`, 'Bot', longPattern);
+    expect(res.outcome).toBe('disallowed-wildcard');
+    expect(res.winningRule?.pattern).toHaveLength(MAX_ROBOTS_PATTERN_EVIDENCE);
+    expect(res.winningRule?.patternTruncated).toBe(true);
+  });
+
+  it('does not alter existing OpenSEO policyFor behavior', () => {
+    const parsed = parseRobots(`
+User-agent: *
+Disallow: /all/
+
+User-agent: OpenSEO
+Disallow: /only-openseo/
+`);
+    const openseo = policyFor(parsed, OPEN_SEO_USER_AGENT);
+    expect(openseo.isAllowed('/all/')).toBe(true);
+    expect(openseo.isAllowed('/only-openseo/')).toBe(false);
   });
 });

@@ -10,6 +10,10 @@
 
 import { SafeHttpClient } from './http.js';
 import { RequestCancelledError } from './errors.js';
+import type { RobotsRuleMatch, RobotsTokenOutcome, RobotsTokenPolicy } from './crawl-types.js';
+
+/** Maximum winning-rule pattern length retained as evidence. */
+export const MAX_ROBOTS_PATTERN_EVIDENCE = 512;
 
 /** Open SEO's product token used for robots matching. */
 export const OPEN_SEO_USER_AGENT = 'OpenSEO';
@@ -196,8 +200,219 @@ function parseRetryAfter(header: string | string[] | undefined): number | undefi
   return undefined;
 }
 
+/** Result of fetching robots.txt while retaining ParsedRobots internally. */
+export interface RobotsFetchResult {
+  readonly policy: RobotsPolicy;
+  readonly parsed?: ParsedRobots;
+}
+
+function isHexDigit(code: number): boolean {
+  return (
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    (code >= 0x41 && code <= 0x46) || // A-F
+    (code >= 0x61 && code <= 0x66)    // a-f
+  );
+}
+
+/** RFC 3986 unreserved octet check: ALPHA / DIGIT / "-" / "." / "_" / "~". */
+function isUnreservedByte(byte: number): boolean {
+  return (
+    (byte >= 0x41 && byte <= 0x5a) || // A-Z
+    (byte >= 0x61 && byte <= 0x7a) || // a-z
+    (byte >= 0x30 && byte <= 0x39) || // 0-9
+    byte === 0x2d ||                  // -
+    byte === 0x2e ||                  // .
+    byte === 0x5f ||                  // _
+    byte === 0x7e                     // ~
+  );
+}
+
 /**
- * Fetch robots.txt for an origin and derive the policy.
+ * Normalize a robots.txt path or pattern per RFC 9309 §2.2.2:
+ * - Percent-encoded unreserved octets are decoded to literal ASCII.
+ * - Percent-encoded reserved/non-unreserved octets stay encoded with uppercase hex.
+ * - Raw non-ASCII characters are UTF-8 percent-encoded with uppercase hex.
+ * - Raw ASCII characters (including '*', '$', '/', '?', '=') are preserved.
+ */
+function normalizeRobotsOctets(input: string): string {
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    const ch = input.charCodeAt(i);
+    if (
+      ch === 0x25 && // '%'
+      i + 2 < input.length &&
+      isHexDigit(input.charCodeAt(i + 1)) &&
+      isHexDigit(input.charCodeAt(i + 2))
+    ) {
+      const byte = parseInt(input.slice(i + 1, i + 3), 16);
+      out += isUnreservedByte(byte)
+        ? String.fromCharCode(byte)
+        : `%${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+      i += 3;
+      continue;
+    }
+
+    const cp = input.codePointAt(i)!;
+    const glyph = String.fromCodePoint(cp);
+    if (cp <= 0x7f) {
+      out += glyph;
+    } else {
+      const bytes = Buffer.from(glyph, 'utf8');
+      for (const b of bytes) {
+        out += `%${b.toString(16).toUpperCase().padStart(2, '0')}`;
+      }
+    }
+    i += glyph.length;
+  }
+  return out;
+}
+
+/**
+ * Linear-time, ReDoS-safe RFC 9309 §2.2.2 pattern matcher over normalized strings.
+ * Only raw '*' acts as wildcard and only raw trailing '$' anchors end-of-path.
+ */
+function matchRobotsPattern(normalizedPath: string, normalizedPattern: string): boolean {
+  const anchored = normalizedPattern.endsWith('$');
+  const body = anchored ? normalizedPattern.slice(0, -1) : normalizedPattern;
+  const parts = body.split('*');
+
+  if (parts.length === 1) {
+    return anchored ? normalizedPath === parts[0]! : normalizedPath.startsWith(parts[0]!);
+  }
+
+  const first = parts[0]!;
+  if (!normalizedPath.startsWith(first)) return false;
+  let pos = first.length;
+
+  for (let i = 1; i < parts.length - 1; i++) {
+    const part = parts[i]!;
+    if (part === '') continue;
+    const idx = normalizedPath.indexOf(part, pos);
+    if (idx === -1) return false;
+    pos = idx + part.length;
+  }
+
+  const last = parts[parts.length - 1]!;
+  if (anchored) {
+    return normalizedPath.length - pos >= last.length && normalizedPath.endsWith(last);
+  }
+  if (last === '') return true;
+  return normalizedPath.indexOf(last, pos) !== -1;
+}
+
+function toRuleMatch(rule: RobotsRule): RobotsRuleMatch {
+  if (rule.pattern.length > MAX_ROBOTS_PATTERN_EVIDENCE) {
+    return {
+      type: rule.type,
+      pattern: rule.pattern.slice(0, MAX_ROBOTS_PATTERN_EVIDENCE),
+      patternTruncated: true,
+    };
+  }
+  return {
+    type: rule.type,
+    pattern: rule.pattern,
+  };
+}
+
+/**
+ * Pure RFC 9309 §2.2.1 / §2.2.2 evaluator for a single caller-supplied product token.
+ * - Case-insensitive exact product-token matching; merges all matching groups.
+ * - Wildcard ('*') groups apply only when no explicit group matches.
+ * - Ignores empty allow/disallow patterns while keeping matched groups active.
+ * - Uses normalized UTF-8 octet length for specificity; allow wins ties.
+ */
+export function evaluateRobotsToken(
+  parsed: ParsedRobots,
+  token: string,
+  path: string
+): RobotsTokenPolicy {
+  const normalizedPath = normalizeRobotsOctets(path === '' ? '/' : path);
+  const lowerToken = token.toLowerCase();
+
+  const explicitGroups = parsed.groups.filter((g) => g.agents.includes(lowerToken));
+  let matchedGroups: readonly RobotsGroup[];
+  let matchedGroup: 'explicit' | 'wildcard' | 'none';
+  let matchedAgent: string | null;
+
+  if (explicitGroups.length > 0) {
+    matchedGroups = explicitGroups;
+    matchedGroup = 'explicit';
+    matchedAgent = lowerToken;
+  } else {
+    const wildcardGroups = parsed.groups.filter((g) => g.agents.includes('*'));
+    if (wildcardGroups.length > 0) {
+      matchedGroups = wildcardGroups;
+      matchedGroup = 'wildcard';
+      matchedAgent = '*';
+    } else {
+      return {
+        token,
+        path: normalizedPath,
+        outcome: 'allowed-implicit',
+        allowed: true,
+        matchedGroup: 'none',
+        matchedAgent: null,
+        winningRule: null,
+      };
+    }
+  }
+
+  let best: { rule: RobotsRule; length: number } | null = null;
+  for (const group of matchedGroups) {
+    for (const rule of group.rules) {
+      if (rule.pattern === '') continue;
+      const normalizedPattern = normalizeRobotsOctets(rule.pattern);
+      if (!matchRobotsPattern(normalizedPath, normalizedPattern)) continue;
+      const length = Buffer.byteLength(normalizedPattern, 'utf8');
+      if (
+        best === null ||
+        length > best.length ||
+        (length === best.length && rule.type === 'allow')
+      ) {
+        best = { rule, length };
+      }
+    }
+  }
+
+  if (best === null) {
+    const outcome: RobotsTokenOutcome =
+      matchedGroup === 'explicit' ? 'allowed-explicit' : 'allowed-wildcard';
+    return {
+      token,
+      path: normalizedPath,
+      outcome,
+      allowed: true,
+      matchedGroup,
+      matchedAgent,
+      winningRule: null,
+    };
+  }
+
+  const allowed = best.rule.type === 'allow';
+  const outcome: RobotsTokenOutcome =
+    matchedGroup === 'explicit'
+      ? allowed
+        ? 'allowed-explicit'
+        : 'disallowed-explicit'
+      : allowed
+        ? 'allowed-wildcard'
+        : 'disallowed-wildcard';
+
+  return {
+    token,
+    path: normalizedPath,
+    outcome,
+    allowed,
+    matchedGroup,
+    matchedAgent,
+    winningRule: toRuleMatch(best.rule),
+  };
+}
+
+/**
+ * Fetch robots.txt for an origin and return both the derived OpenSEO policy
+ * and the internal ParsedRobots document when parsed.
  *
  * Status handling (RFC 9309 §2.3.1):
  * - 2xx: parse
@@ -207,11 +422,11 @@ function parseRetryAfter(header: string | string[] | undefined): number | undefi
  * - network failure: fail closed
  * - cancellation: propagate
  */
-export async function fetchRobots(
+export async function fetchRobotsResult(
   client: SafeHttpClient,
   origin: string,
   signal?: AbortSignal
-): Promise<RobotsPolicy> {
+): Promise<RobotsFetchResult> {
   const robotsUrl = new URL('/robots.txt', origin).href;
 
   let response;
@@ -220,7 +435,7 @@ export async function fetchRobots(
   } catch (error) {
     if (signal?.aborted) throw new RequestCancelledError('robots.txt fetch cancelled.', { cause: error });
     // DNS / network failure → fail closed.
-    return new RobotsPolicy({ status: 'failClosed' });
+    return { policy: new RobotsPolicy({ status: 'failClosed' }) };
   }
 
   const status = response.status;
@@ -229,26 +444,44 @@ export async function fetchRobots(
     const text = response.body.subarray(0, ROBOTS_MAX_BYTES).toString('utf8');
     const parsed = parseRobots(text);
     const policy = policyFor(parsed);
-    return new RobotsPolicy({
-      rules: policy.rules,
-      sitemaps: parsed.sitemaps,
-      status: 'parsed',
-      ...(policy.crawlDelay !== undefined ? { crawlDelay: policy.crawlDelay } : {}),
-    });
+    return {
+      policy: new RobotsPolicy({
+        rules: policy.rules,
+        sitemaps: parsed.sitemaps,
+        status: 'parsed',
+        ...(policy.crawlDelay !== undefined ? { crawlDelay: policy.crawlDelay } : {}),
+      }),
+      parsed,
+    };
   }
 
   if (status === 429) {
-    return new RobotsPolicy({
-      status: 'rateLimited',
-      retryAfterMs: parseRetryAfter(response.headers['retry-after']) ?? 1000,
-    });
+    return {
+      policy: new RobotsPolicy({
+        status: 'rateLimited',
+        retryAfterMs: parseRetryAfter(response.headers['retry-after']) ?? 1000,
+      }),
+    };
   }
 
   if (status >= 400 && status < 500) {
     // Unavailable → allow all, but keep sitemap discovery impossible here.
-    return new RobotsPolicy({ status: 'unavailable' });
+    return { policy: new RobotsPolicy({ status: 'unavailable' }) };
   }
 
   // 5xx or anything else → fail closed.
-  return new RobotsPolicy({ status: 'failClosed' });
+  return { policy: new RobotsPolicy({ status: 'failClosed' }) };
+}
+
+/**
+ * Fetch robots.txt for an origin and derive the policy.
+ * Public behavior is unchanged; delegates to fetchRobotsResult().
+ */
+export async function fetchRobots(
+  client: SafeHttpClient,
+  origin: string,
+  signal?: AbortSignal
+): Promise<RobotsPolicy> {
+  const { policy } = await fetchRobotsResult(client, origin, signal);
+  return policy;
 }

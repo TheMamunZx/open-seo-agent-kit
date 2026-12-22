@@ -16,7 +16,12 @@ import type { TlsInfo } from './tls-info.js';
 import { extractContentSignals, type ContentSignals } from './content-signals.js';
 import { extractEditorialSignals, type EditorialSignals } from './editorial-signals.js';
 import { extractStructuredData, type StructuredDataResult } from './structured-data.js';
-import { fetchRobots, type RobotsPolicy } from './robots.js';
+import {
+  evaluateRobotsToken,
+  fetchRobotsResult,
+  type RobotsFetchResult,
+  type RobotsPolicy,
+} from './robots.js';
 import { fetchSitemaps } from './sitemap.js';
 import { OriginScheduler } from './scheduler.js';
 import { RequestCancelledError } from './errors.js';
@@ -190,9 +195,13 @@ export class WebsiteCrawler {
 
     /* ---------------- seed resolution ---------------- */
     // robots for the initial origin (politeness before fetching the seed).
-    let robotsStart = await fetchRobots(client, startOrigin, signal);
+    const robotsStartResult = await fetchRobotsResult(client, startOrigin, signal);
+    const robotsStart = robotsStartResult.policy;
+    const startUrlObj = new URL(start.href);
+    const startPath = `${startUrlObj.pathname}${startUrlObj.search}`;
 
     let seedFinalUrl = start.href;
+    let seedFinalPath: string | null = startPath;
     let effectiveOrigin = startOrigin;
     let seq = 0;
 
@@ -211,10 +220,14 @@ export class WebsiteCrawler {
     } else {
       const finalNorm = normalizeUrl(seedRes.finalUrl);
       if (finalNorm) {
+        const finalUrlObj = new URL(finalNorm.href);
         seedFinalUrl = finalNorm.href;
+        seedFinalPath = `${finalUrlObj.pathname}${finalUrlObj.search}`;
         effectiveOrigin = finalNorm.origin;
         visited.add(finalNorm.href);
         internalUrls.add(finalNorm.href);
+      } else {
+        seedFinalPath = null;
       }
       const contentType = contentBaseType(seedRes.headers['content-type']);
       const headers = flattenHeaders(seedRes.headers);
@@ -273,8 +286,11 @@ export class WebsiteCrawler {
     }
 
     // If the seed redirected to another authority, robots applies there too.
-    const robots: RobotsPolicy =
-      effectiveOrigin === startOrigin ? robotsStart : await fetchRobots(client, effectiveOrigin, signal);
+    const robotsResult: RobotsFetchResult =
+      effectiveOrigin === startOrigin
+        ? robotsStartResult
+        : await fetchRobotsResult(client, effectiveOrigin, signal);
+    const robots: RobotsPolicy = robotsResult.policy;
     if (robots.status === 'rateLimited') {
       const wait = Math.min(robots.retryAfterMs ?? 1000, Math.max(0, timeLeft()));
       await sleep(wait);
@@ -282,11 +298,28 @@ export class WebsiteCrawler {
     if (robots.crawlDelay !== undefined) {
       scheduler.setMinInterval(Math.max(minInterval, robots.crawlDelay * 1000));
     }
+    // Evaluate only caller-supplied tokens in memory against the matching authority's policy.
+    // Never apply one authority's robots.txt policy to a different cross-origin destination.
+    const auditTokens = [
+      ...new Set(
+        (options.robotsAuditTokens ?? [])
+          .map((t) => t.trim())
+          .filter((t) => t !== '')
+      ),
+    ];
+    const evaluationPath = effectiveOrigin === startOrigin ? startPath : seedFinalPath;
+    const tokenPolicies =
+      auditTokens.length > 0 && robotsResult.parsed !== undefined && evaluationPath !== null
+        ? auditTokens.map((token) =>
+            evaluateRobotsToken(robotsResult.parsed!, token, evaluationPath)
+          )
+        : undefined;
     const robotsInfo: RobotsInfo = {
       status: robots.status,
       allowed: robots.status !== 'failClosed',
       ...(robots.crawlDelay !== undefined ? { crawlDelayMs: Math.round(robots.crawlDelay * 1000) } : {}),
       sitemaps: robots.sitemaps,
+      ...(tokenPolicies !== undefined ? { tokenPolicies } : {}),
     };
     void robotsStart;
 
