@@ -1,7 +1,7 @@
 # Product Requirements — Open SEO
 
-**Version:** 0.1.0 (Phase 0 — Research & Architecture)  
-**Status:** Proposed  
+**Applies to:** v0.1.0 (original product specification)  
+**Status:** Initial release shipped (`v0.1.0` published on npm)  
 **Repository:** open-seo-agent-kit
 
 ## 1. Vision

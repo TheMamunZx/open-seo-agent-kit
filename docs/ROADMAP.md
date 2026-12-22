@@ -1,8 +1,7 @@
 # Development Roadmap — Open SEO
 
-**Version:** 0.1.0 (Phase 1 — Core Foundation & Contracts)  
-**Status:** Phase 1 implemented — `@open-seo-agent-kit/core` package published  
-**Constraint:** Phases 2–8 are planned, not yet implemented.
+**Applies to:** v0.1.0  
+**Status:** Shipped — `core`, `crawler`, `audits`, `cli`, and `mcp` published on npm; 25 agent skill targets and 20 automated MCP targets supported  
 
 ## Current phase: Phase 0 — Research & Architecture (complete)
 

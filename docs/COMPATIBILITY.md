@@ -1,7 +1,7 @@
 # Agent Compatibility — Open SEO
 
-**Version:** 0.1.0 (Phase 0 — Research & Architecture)  
-**Status:** Proposed — no compatibility is claimed until implemented and verified against each agent.
+**Applies to:** v0.1.0 (initial Phase 0 architecture plan)  
+**Status:** Historical planning doc — see [agent-compatibility.md](agent-compatibility.md) (25 skill targets) and [mcp-compatibility.md](mcp-compatibility.md) (20 automated MCP targets) for live verified registries.
 
 Open SEO is **agent-agnostic**. The core library is pure TypeScript with no agent dependency. Compatibility is achieved through three official, vendor-neutral integration layers:
 

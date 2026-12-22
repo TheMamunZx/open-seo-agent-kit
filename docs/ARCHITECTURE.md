@@ -1,7 +1,7 @@
 # Architecture — Open SEO
 
-**Version:** 0.1.0 (Phase 1 — Core Foundation & Contracts)  
-**Status:** Implemented — `@open-seo-agent-kit/core` package published  
+**Applies to:** v0.1.0  
+**Status:** Implemented — all 5 `@open-seo-agent-kit/*` packages (`core`, `crawler`, `audits`, `cli`, `mcp`) published on npm  
 **Governing decision:** `docs/DECISIONS/ADR-0001.md`
 
 ## 1. Design principles
