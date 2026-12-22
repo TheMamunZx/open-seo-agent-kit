@@ -1,7 +1,7 @@
 # Security — Open SEO
 
-**Version:** 0.2.0 (Phase 2A — Secure HTTP Transport)  
-**Status:** Implemented for `@open-seo-agent-kit/crawler` (transport foundation)
+**Applies to:** v0.1.0  
+**Status:** Implemented across `@open-seo-agent-kit/crawler`, `@open-seo-agent-kit/cli`, and `@open-seo-agent-kit/mcp`
 
 ## 1. Core security posture
 
