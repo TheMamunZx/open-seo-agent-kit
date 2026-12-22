@@ -2,8 +2,8 @@
  * Security header, TLS and mobile signal rule tests.
  */
 import { describe, it, expect } from 'vitest';
-import type { CrawlPageResult } from '@open-seo/crawler';
-import type { SecurityHeaders, TlsInfo } from '@open-seo/crawler';
+import type { CrawlPageResult } from '@open-seo-agent-kit/crawler';
+import type { SecurityHeaders, TlsInfo } from '@open-seo-agent-kit/crawler';
 import { securityHeadersRule } from '../../src/technical/rules/security-headers.js';
 import { tlsRule } from '../../src/technical/rules/tls.js';
 import { mobileSignalsRule } from '../../src/technical/rules/mobile.js';

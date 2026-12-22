@@ -9,7 +9,7 @@ Open SEO is **agent-agnostic**. The core library is pure TypeScript with no agen
 2. **Model Context Protocol (MCP)** ([modelcontextprotocol.io](https://modelcontextprotocol.io), spec 2025-11-25 / 2026-07-28; TS SDK `@modelcontextprotocol/server` and `@modelcontextprotocol/client` v2) — server exposing Tools/Resources, user-invoked via agent tool selection.
 3. **Agent Plugins Specification 1.0.0** ([agent-plugins.org/specification](https://agent-plugins.org/specification)) — portable plugin packages with root `plugin.json`, `skills/`, and `mcp.json`. 1.0.0 is the current published release; 1.1.0 is a working draft.
 
-Shared capabilities live in the `@open-seo/*` npm packages. Agent-specific integration code (`SKILL.md`, command templates, adapter configs, plugin manifests) lives under `skills/`, `integrations/`, and `plugins/` and is **separate from the core library**.
+Shared capabilities live in the `@open-seo-agent-kit/*` npm packages. Agent-specific integration code (`SKILL.md`, command templates, adapter configs, plugin manifests) lives under `skills/`, `integrations/`, and `plugins/` and is **separate from the core library**.
 
 ## 1. Primary invocation convention
 
@@ -63,11 +63,11 @@ compatibility: Node.js LTS. Auditing is read-only by default; fixes require expl
 - `scripts/`, `references/`, `assets/` are optional supporting directories.
 - Validate with `skills-ref validate ./<skill>`.
 
-The skill instructs the agent to invoke the Open SEO CLI or MCP server with a URL. The skill itself contains no crawling logic — that lives in `@open-seo/cli` and `@open-seo/crawler`.
+The skill instructs the agent to invoke the Open SEO CLI or MCP server with a URL. The skill itself contains no crawling logic — that lives in `@open-seo-agent-kit/cli` and `@open-seo-agent-kit/crawler`.
 
 ## 4. MCP server contract
 
-`@open-seo/mcp` exposes:
+`@open-seo-agent-kit/mcp` exposes:
 
 **Tools** (user-invoked):
 - `open-seo-audit { url, modules?, severity? }` — run a full or scoped audit
@@ -167,6 +167,6 @@ No agent compatibility is claimed in code or documentation until the integration
 ## 9. Unresolved decisions
 
 - Whether to ship one `open-seo` skill or multiple scoped skills (`open-seo-audit`, `open-seo-geo`, `open-seo-technical`, etc.).
-- Whether the MCP server is shipped as a standalone package or embedded in `@open-seo/cli`.
+- Whether the MCP server is shipped as a standalone package or embedded in `@open-seo-agent-kit/cli`.
 - Antigravity plugin compatibility: must be tested with `agy plugin validate` and `agy plugin install` before being claimed.
 - Agent Plugins 1.0 plugin compatibility: must be tested with a conformant client before being claimed.

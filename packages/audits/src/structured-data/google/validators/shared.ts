@@ -6,8 +6,8 @@
  * technical checks only and never imply Google confirmation of rich results.
  */
 
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
-import type { Finding } from '@open-seo/core';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../../../technical/finding.js';
 import type {
   FeatureValidationContext,

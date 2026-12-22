@@ -7,7 +7,7 @@
  * prove mobile friendliness. initial-scale=1 is not required.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../finding.js';
 import type { RuleContext, TechnicalRule } from '../rule-context.js';
 

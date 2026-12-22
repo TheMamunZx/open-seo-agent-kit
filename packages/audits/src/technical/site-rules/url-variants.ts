@@ -7,7 +7,7 @@
  * (shared canonical declarations).
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../finding.js';
 import type { RuleContext, SiteRule } from '../rule-context.js';
 import { pageCanonical, stableHash, syntheticPage } from './util.js';

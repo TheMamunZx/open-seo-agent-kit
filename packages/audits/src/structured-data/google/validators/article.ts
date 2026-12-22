@@ -11,7 +11,7 @@
  * Verification date: 2026-12-07.
  */
 
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
 import {
   computeStatus,
   getEntityTypeNames,

@@ -2,10 +2,10 @@
  * Test helpers: construct CrawlPageResult / CrawlResult fixtures and
  * RuleContext without any network.
  */
-import type { CrawlPageResult, CrawlResult, DocumentSignals } from '@open-seo/crawler';
-import type { AuditTarget } from '@open-seo/core';
+import type { CrawlPageResult, CrawlResult, DocumentSignals } from '@open-seo-agent-kit/crawler';
+import type { AuditTarget } from '@open-seo-agent-kit/core';
 import type { RuleContext, TechnicalRule } from '../../src/technical/rule-context.js';
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 
 export function signals(o: Partial<DocumentSignals> = {}): DocumentSignals {
   return {

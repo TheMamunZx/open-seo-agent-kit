@@ -1,7 +1,7 @@
 # Security — Open SEO
 
 **Version:** 0.2.0 (Phase 2A — Secure HTTP Transport)  
-**Status:** Implemented for `@open-seo/crawler` (transport foundation)
+**Status:** Implemented for `@open-seo-agent-kit/crawler` (transport foundation)
 
 ## 1. Core security posture
 
@@ -14,13 +14,13 @@
 
 | Threat | Protection | Enforced by |
 |---|---|---|
-| SSRF (Server-Side Request Forgery) | Validate every target URL; resolve A and AAAA records per new connection; reject non-public destinations (RFC 1918, loopback, link-local, cloud metadata); bind socket to validated IP; preserve TLS SNI and certificate verification; no automatic redirect following; manual redirect-target validation; revalidate DNS on every connection | `@open-seo/crawler` URL safety |
-| Private network access | Same blocklist. Operator allow-list only for hosts they control, explicitly opted in via `OPEN_SEO_LOCAL_TARGETS` | `@open-seo/crawler` |
-| DNS rebinding | Resolve DNS for each new connection; revalidate IP blocklist on every connection and every redirect target; prevent DNS preflight and socket-connection TOCTOU gaps | `@open-seo/crawler` |
-| Malicious redirects | Automatic redirect following disabled; each redirect target manually fetched and re-validated through the full URL safety policy; block redirects to private/loopback/link-local | `@open-seo/crawler` |
-| Excessive crawling | Max pages per crawl, max depth, concurrency cap, rate limiting, per-request timeout, per-audit timeout, respect `robots.txt` crawl-delay | `@open-seo/crawler` |
-| Resource exhaustion | Streaming-enforced response size limits (compressed transfer, decompressed body), request timeout, per-page and per-audit resource limits; never rely only on `Content-Length` | `@open-seo/crawler` + audit modules |
-| Unsafe file modifications | Write sandbox limited to repository working directory; no writes outside; explicit authorization per fix; diff review before apply | `@open-seo/fixes` |
+| SSRF (Server-Side Request Forgery) | Validate every target URL; resolve A and AAAA records per new connection; reject non-public destinations (RFC 1918, loopback, link-local, cloud metadata); bind socket to validated IP; preserve TLS SNI and certificate verification; no automatic redirect following; manual redirect-target validation; revalidate DNS on every connection | `@open-seo-agent-kit/crawler` URL safety |
+| Private network access | Same blocklist. Operator allow-list only for hosts they control, explicitly opted in via `OPEN_SEO_LOCAL_TARGETS` | `@open-seo-agent-kit/crawler` |
+| DNS rebinding | Resolve DNS for each new connection; revalidate IP blocklist on every connection and every redirect target; prevent DNS preflight and socket-connection TOCTOU gaps | `@open-seo-agent-kit/crawler` |
+| Malicious redirects | Automatic redirect following disabled; each redirect target manually fetched and re-validated through the full URL safety policy; block redirects to private/loopback/link-local | `@open-seo-agent-kit/crawler` |
+| Excessive crawling | Max pages per crawl, max depth, concurrency cap, rate limiting, per-request timeout, per-audit timeout, respect `robots.txt` crawl-delay | `@open-seo-agent-kit/crawler` |
+| Resource exhaustion | Streaming-enforced response size limits (compressed transfer, decompressed body), request timeout, per-page and per-audit resource limits; never rely only on `Content-Length` | `@open-seo-agent-kit/crawler` + audit modules |
+| Unsafe file modifications | Write sandbox limited to repository working directory; no writes outside; explicit authorization per fix; diff review before apply | `@open-seo-agent-kit/fixes` |
 | Secret/credential exposure | No logging of URLs containing credentials; API keys loaded from env only, never written to reports; `.env` gitignored; sanitize fetched content before report inclusion | All packages |
 
 ## 3. URL safety policy (deny-by-default, IANA-based)
@@ -94,7 +94,7 @@ Implemented defaults in `SafeHttpClient` / `readBoundedBody`:
 
 Planned (not yet implemented in Phase 2A): max pages per crawl, max depth, concurrency cap, robots.txt crawl-delay, per-audit timeout. These belong to the crawling layer that follows the transport foundation.
 
-## 5. File modification sandbox (`@open-seo/fixes`)
+## 5. File modification sandbox (`@open-seo-agent-kit/fixes`)
 
 - Fixes are proposals, never automatic actions.
 - All writes are confined to the repository working directory (`process.cwd()`). No writes outside it.
@@ -173,7 +173,7 @@ If a security vulnerability is found in the crawler URL safety or fix sandbox:
 
 1. Do not publish details publicly.
 2. Report to the Open SEO maintainers (private channel TBD).
-3. Patch the `@open-seo/crawler` deny-list and `@open-seo/fixes` sandbox first.
+3. Patch the `@open-seo-agent-kit/crawler` deny-list and `@open-seo-agent-kit/fixes` sandbox first.
 4. Release a security advisory with affected versions.
 
 ## 9. Assumptions

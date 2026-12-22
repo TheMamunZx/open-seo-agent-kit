@@ -9,12 +9,12 @@
  * Schema.org vocabulary data is licensed CC BY-SA 3.0 (see NOTICE-vocabulary.md).
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import type {
   CrawlPageResult,
   StructuredDataObservation,
   StructuredDataProperty,
-} from '@open-seo/crawler';
+} from '@open-seo-agent-kit/crawler';
 import { makeFinding } from '../../technical/finding.js';
 import { contextIsSchemaOrg, resolveTerm } from './vocabulary-types.js';
 import { DEFAULT_REGISTRY, type VocabularyRegistry } from './registry.js';

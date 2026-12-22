@@ -1,8 +1,8 @@
 {
-  "name": "@open-seo/audits",
+  "name": "@open-seo-agent-kit/audits",
   "version": "0.1.0",
   "type": "module",
-  "description": "Open SEO audits — technical SEO audit modules built on @open-seo/crawler",
+  "description": "Open SEO audits — technical SEO audit modules built on @open-seo-agent-kit/crawler",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@open-seo/core": "0.1.0",
-    "@open-seo/crawler": "0.1.0"
+    "@open-seo-agent-kit/core": "0.1.0",
+    "@open-seo-agent-kit/crawler": "0.1.0"
   }
 }

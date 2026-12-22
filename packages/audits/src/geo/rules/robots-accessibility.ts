@@ -10,7 +10,7 @@
  *   sitemap URLs.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../../technical/finding.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';
 import { syntheticPage } from '../../technical/site-rules/util.js';

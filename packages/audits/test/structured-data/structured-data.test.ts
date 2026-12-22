@@ -2,8 +2,8 @@
  * Structured data diagnostics tests + integration.
  */
 import { describe, it, expect } from 'vitest';
-import type { StructuredDataObservation, StructuredDataResult, CrawlResult } from '@open-seo/crawler';
-import type { AuditContext, AuditTarget } from '@open-seo/core';
+import type { StructuredDataObservation, StructuredDataResult, CrawlResult } from '@open-seo-agent-kit/crawler';
+import type { AuditContext, AuditTarget } from '@open-seo-agent-kit/core';
 import {
   structuredDataInventoryRule,
   jsonLdSyntaxRule,

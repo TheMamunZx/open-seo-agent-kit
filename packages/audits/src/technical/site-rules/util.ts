@@ -2,7 +2,7 @@
  * Shared helpers for site-level technical rules.
  */
 
-import type { CrawlPageResult } from '@open-seo/crawler';
+import type { CrawlPageResult } from '@open-seo-agent-kit/crawler';
 import { isNoindex, parseDirectives, parseXRobotsTag } from '../finding.js';
 
 /** A minimal synthetic page for site-level findings that reference no real page. */

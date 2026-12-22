@@ -2,7 +2,7 @@
  * Indexability directive accuracy tests (Phase 3A.1).
  */
 import { describe, it, expect } from 'vitest';
-import type { CrawlPageResult } from '@open-seo/crawler';
+import type { CrawlPageResult } from '@open-seo-agent-kit/crawler';
 import { indexabilityRule } from '../../src/technical/rules/indexability.js';
 import { page, signals, crawl, ctx, run, byRule } from './helpers.js';
 

@@ -11,8 +11,8 @@
  * - Keeps search, training/grounding control, and user-initiated retrieval distinct.
  */
 
-import type { Finding } from '@open-seo/core';
-import type { RobotsTokenPolicy } from '@open-seo/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
+import type { RobotsTokenPolicy } from '@open-seo-agent-kit/crawler';
 import { makeFinding } from '../../technical/finding.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';
 import { syntheticPage } from '../../technical/site-rules/util.js';

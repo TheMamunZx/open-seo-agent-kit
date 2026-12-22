@@ -8,8 +8,8 @@
  * fully measured from static HTML.
  */
 
-import type { Finding } from '@open-seo/core';
-import type { EditorialSignals, CrawlPageResult } from '@open-seo/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
+import type { EditorialSignals, CrawlPageResult } from '@open-seo-agent-kit/crawler';
 import { makeFinding } from '../technical/finding.js';
 import type { RuleContext, SiteRule } from '../technical/rule-context.js';
 import { syntheticPage } from '../technical/site-rules/util.js';

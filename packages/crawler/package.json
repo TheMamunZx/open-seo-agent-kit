@@ -1,5 +1,5 @@
 {
-  "name": "@open-seo/crawler",
+  "name": "@open-seo-agent-kit/crawler",
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO crawler — secure HTTP transport, URL validation, SSRF protection, DNS pinning",
@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@open-seo/core": "0.1.0",
+    "@open-seo-agent-kit/core": "0.1.0",
     "parse5": "8.1.1",
     "saxes": "6.0.0"
   }

@@ -5,8 +5,8 @@
  * is a SEPARATE question and is NOT evaluated here. No aggregate schema score.
  */
 
-import type { Finding } from '@open-seo/core';
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
 import { makeFinding } from '../technical/finding.js';
 import type { RuleContext, SiteRule } from '../technical/rule-context.js';
 import { validateSchemaVocabulary } from './vocabulary/schema-validator.js';

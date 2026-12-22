@@ -10,8 +10,8 @@ import type {
   CrawlResult,
   StructuredDataObservation,
   StructuredDataResult,
-} from '@open-seo/crawler';
-import type { AuditContext, AuditTarget } from '@open-seo/core';
+} from '@open-seo-agent-kit/crawler';
+import type { AuditContext, AuditTarget } from '@open-seo-agent-kit/core';
 import { DEFAULT_REGISTRY } from '../../src/structured-data/vocabulary/registry.js';
 import {
   GOOGLE_FEATURE_REGISTRY,

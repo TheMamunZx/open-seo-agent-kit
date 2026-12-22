@@ -34,8 +34,8 @@
  * Verification date: 2026-12-07.
  */
 
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
-import type { Finding } from '@open-seo/core';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
 import {
   computeStatus,
   getEntityTypeNames,

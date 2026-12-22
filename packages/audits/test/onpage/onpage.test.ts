@@ -2,8 +2,8 @@
  * On-page rules (content structure, headings, images, links) + integration.
  */
 import { describe, it, expect } from 'vitest';
-import type { ContentSignals, CrawlResult, PageLink } from '@open-seo/crawler';
-import type { AuditContext, AuditTarget } from '@open-seo/core';
+import type { ContentSignals, CrawlResult, PageLink } from '@open-seo-agent-kit/crawler';
+import type { AuditContext, AuditTarget } from '@open-seo-agent-kit/core';
 import {
   contentStructureRule,
   headingQualityRule,

@@ -2,7 +2,7 @@
  * Site-level rule tests: sitemap consistency, internal link health, URL variants.
  */
 import { describe, it, expect } from 'vitest';
-import type { CrawlPageResult, PageLink } from '@open-seo/crawler';
+import type { CrawlPageResult, PageLink } from '@open-seo-agent-kit/crawler';
 import { sitemapConsistencyRule } from '../../src/technical/site-rules/sitemap-consistency.js';
 import { internalLinkHealthRule } from '../../src/technical/site-rules/internal-links.js';
 import { urlVariantRule } from '../../src/technical/site-rules/url-variants.js';

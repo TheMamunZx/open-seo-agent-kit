@@ -5,8 +5,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import type { StructuredDataObservation, StructuredDataResult, CrawlResult } from '@open-seo/crawler';
-import type { AuditContext, AuditTarget } from '@open-seo/core';
+import type { StructuredDataObservation, StructuredDataResult, CrawlResult } from '@open-seo-agent-kit/crawler';
+import type { AuditContext, AuditTarget } from '@open-seo-agent-kit/core';
 import registryDataJson from '../../src/structured-data/vocabulary/registry-data.json';
 import registryMetadataJson from '../../src/structured-data/vocabulary/registry-metadata.json';
 import {

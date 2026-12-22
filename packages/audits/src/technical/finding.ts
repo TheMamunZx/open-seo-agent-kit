@@ -5,14 +5,14 @@
 
 import type {
   CrawlPageResult,
-} from '@open-seo/crawler';
+} from '@open-seo-agent-kit/crawler';
 import type {
   Finding,
   FindingEvidence,
   FindingImpact,
   FindingSeverity,
   MeasurementState,
-} from '@open-seo/core';
+} from '@open-seo-agent-kit/core';
 
 export const MODULE_ID = 'technical-seo';
 

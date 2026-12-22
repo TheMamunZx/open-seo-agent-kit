@@ -6,7 +6,7 @@
  * - Does not claim these signals predict AI citations, rankings, or model extraction.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { incompleteContentSignals } from '../../content-completeness.js';
 import { makeFinding } from '../../technical/finding.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';

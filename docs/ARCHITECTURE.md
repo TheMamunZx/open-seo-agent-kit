@@ -1,7 +1,7 @@
 # Architecture — Open SEO
 
 **Version:** 0.1.0 (Phase 1 — Core Foundation & Contracts)  
-**Status:** Implemented — `@open-seo/core` package published  
+**Status:** Implemented — `@open-seo-agent-kit/core` package published  
 **Governing decision:** `docs/DECISIONS/ADR-0001.md`
 
 ## 1. Design principles
@@ -17,13 +17,13 @@
 | Evidence-backed | Every finding cites page, element, status code, rule, and severity. Scores are labeled as heuristics. |
 | Secure by design | URL safety, SSRF/private-network/DNS-rebinding/redirect protection, rate limits, secret sanitization. |
 
-## 2. Implemented package: `@open-seo/core`
+## 2. Implemented package: `@open-seo-agent-kit/core`
 
 Phase 1 implements a single workspace package:
 
 ```
 packages/core/
-├── package.json          # @open-seo/core, ESM, exports map
+├── package.json          # @open-seo-agent-kit/core, ESM, exports map
 ├── tsconfig.json         # Strict TypeScript, composite build
 ├── src/
 │   ├── index.ts          # Public API exports
@@ -79,19 +79,19 @@ No SEO rules, crawling, or fetching logic exists in this package.
 
 | Package | Responsibility | Depends on | Status |
 |---|---|---|---|
-| `@open-seo/core` | Shared types, measurement model, finding model, audit engine | none | **Implemented (Phase 1)** |
-| `@open-seo/crawler` | Secure HTTP transport: URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, response limits | `@open-seo/core` | **Implemented (Phase 2A)** |
-| `@open-seo/audits` | Audit capabilities as internal modules (technical SEO implemented) | `@open-seo/core`, `@open-seo/crawler` | **Implemented (Phase 3A)** |
-| `@open-seo/cli` | Cross-platform CLI, orchestrates audits | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits` | **Implemented (Phase CLI.1)** |
-| `@open-seo/mcp` | Stdio MCP server exposing `open_seo_audit` | `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits`, `@modelcontextprotocol/server` | **Implemented (Phase MCP.1)** |
+| `@open-seo-agent-kit/core` | Shared types, measurement model, finding model, audit engine | none | **Implemented (Phase 1)** |
+| `@open-seo-agent-kit/crawler` | Secure HTTP transport: URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, response limits | `@open-seo-agent-kit/core` | **Implemented (Phase 2A)** |
+| `@open-seo-agent-kit/audits` | Audit capabilities as internal modules (technical SEO implemented) | `@open-seo-agent-kit/core`, `@open-seo-agent-kit/crawler` | **Implemented (Phase 3A)** |
+| `@open-seo-agent-kit/cli` | Cross-platform CLI, orchestrates audits | `@open-seo-agent-kit/core`, `@open-seo-agent-kit/crawler`, `@open-seo-agent-kit/audits` | **Implemented (Phase CLI.1)** |
+| `@open-seo-agent-kit/mcp` | Stdio MCP server exposing `open_seo_audit` | `@open-seo-agent-kit/core`, `@open-seo-agent-kit/crawler`, `@open-seo-agent-kit/audits`, `@modelcontextprotocol/server` | **Implemented (Phase MCP.1)** |
 
-Individual audit capabilities are internal modules within `@open-seo/audits` initially. Separate packages (e.g., `@open-seo/fixes`, `@open-seo/report`) are introduced only when their implementation phase arrives and their boundaries justify separation.
+Individual audit capabilities are internal modules within `@open-seo-agent-kit/audits` initially. Separate packages (e.g., `@open-seo-agent-kit/fixes`, `@open-seo-agent-kit/report`) are introduced only when their implementation phase arrives and their boundaries justify separation.
 
 Agent-specific skill/command definitions live under `skills/`, `integrations/`, and `plugins/` and are **not** npm packages — they follow the Agent Skills `SKILL.md` format.
 
 ## 3.5 Plugin packaging and distribution
 
-Open SEO is distributed to agents through portable plugin packages. The core SEO/GEO/AEO capabilities live in the `@open-seo/*` npm packages and are **independent of any agent-specific configuration**. Plugin packaging is a thin distribution layer that points agents at the shared CLI/MCP entry points.
+Open SEO is distributed to agents through portable plugin packages. The core SEO/GEO/AEO capabilities live in the `@open-seo-agent-kit/*` npm packages and are **independent of any agent-specific configuration**. Plugin packaging is a thin distribution layer that points agents at the shared CLI/MCP entry points.
 
 ### Portable Agent Skills (all agents)
 
@@ -133,13 +133,13 @@ Key differences from Agent Plugins 1.0:
 
 ### No duplicated business logic
 
-Plugin packages contain **no SEO business logic**. `SKILL.md` files instruct the agent to invoke the Open SEO CLI (`open-seo audit <url>`) or the MCP server (`@open-seo/mcp`). All crawling, auditing, scoring, and reporting logic lives exclusively in the `@open-seo/*` npm packages. The plugin layer is purely manifest + skill references.
+Plugin packages contain **no SEO business logic**. `SKILL.md` files instruct the agent to invoke the Open SEO CLI (`open-seo audit <url>`) or the MCP server (`@open-seo-agent-kit/mcp`). All crawling, auditing, scoring, and reporting logic lives exclusively in the `@open-seo-agent-kit/*` npm packages. The plugin layer is purely manifest + skill references.
 
 ### Generation and validation
 
 A generation/validation mechanism produces provider-specific packaging from a single source of truth:
 
-- **Source of truth**: the shared `skills/open-seo-audit/SKILL.md` and the `@open-seo/cli` + `@open-seo/mcp` entry points.
+- **Source of truth**: the shared `skills/open-seo-audit/SKILL.md` and the `@open-seo-agent-kit/cli` + `@open-seo-agent-kit/mcp` entry points.
 - **Agent Plugins 1.0 output**: `plugin.json` + `skills/` + `mcp.json`, validated against the Agent Plugins schemas.
 - **Antigravity output**: `.antigravity-plugin/plugin.json` + `skills/` + `mcp_config.json` + optional `agents/`/`rules/`/`hooks.json`, validated with `agy plugin validate --strict`.
 - **Validation in CI**: `skills-ref validate` for `SKILL.md` files; plugin manifests validated against their respective schemas; `mcp.json`/`mcp_config.json` validated against MCP server schemas.
@@ -148,7 +148,7 @@ A generation/validation mechanism produces provider-specific packaging from a si
 
 Compatibility is claimed **only** for agents where the plugin package has been installed, validated, and tested end-to-end. `docs/COMPATIBILITY.md` is a plan, not a promise. Antigravity compatibility requires testing with `agy plugin validate` and `agy plugin install` before being claimed.
 
-## 4. Core data model (`@open-seo/core`)
+## 4. Core data model (`@open-seo-agent-kit/core`)
 
 ```ts
 interface AuditTarget {
@@ -225,13 +225,13 @@ interface AuditModule {
 - **unavailable**: must provide a `reason` explaining why measurement could not be obtained
 - Never represent missing data as zero. Never invent measurements.
 
-## 4.5 Implemented package: `@open-seo/crawler` (Phase 2A)
+## 4.5 Implemented package: `@open-seo-agent-kit/crawler` (Phase 2A)
 
-The crawler is the single network entry point. It depends on `@open-seo/core`; core never depends on crawler.
+The crawler is the single network entry point. It depends on `@open-seo-agent-kit/core`; core never depends on crawler.
 
 ```
 packages/crawler/
-├── package.json          # @open-seo/crawler, ESM, exports map, depends on @open-seo/core
+├── package.json          # @open-seo-agent-kit/crawler, ESM, exports map, depends on @open-seo-agent-kit/core
 ├── tsconfig.json         # Strict TS + noUncheckedIndexedAccess, composite build
 ├── src/
 │   ├── index.ts          # Public API exports
@@ -269,9 +269,9 @@ packages/crawler/
 - **Frozen crawl scope**: the seed redirect chain establishes the effective origin; it is frozen thereafter. Out-of-scope redirect targets from discovered pages are reported and never scheduled. Robots cross-authority redirects remain RFC 9309-compliant, and sitemaps stay same-origin.
 - **Testability seams**: the combined resolver (`resolve`), per-family resolver (`dnsResolver`), and a `ca` option allow deterministic tests without disabling verification.
 
-## 4.6 Implemented package: `@open-seo/audits` (Phase 3A)
+## 4.6 Implemented package: `@open-seo-agent-kit/audits` (Phase 3A)
 
-Depends on `@open-seo/core` and `@open-seo/crawler`.
+Depends on `@open-seo-agent-kit/core` and `@open-seo-agent-kit/crawler`.
 
 ```
 packages/audits/src/
@@ -339,7 +339,7 @@ packages/audits/src/
 
 **Phase 5B.2.12 Software Application validator (`packages/audits/src/structured-data/google/validators/software-app.ts`):** validates `SoftwareApplication`, `MobileApplication`, `WebApplication` (and active Schema.org subtypes confirmed by registry ancestry) across JSON-LD, Microdata, and RDFa while enforcing format and graph-scope isolation. `VideoGame` (a Schema.org subtype of `SoftwareApplication`) is deliberately excluded when standalone and validated only when co-typed with `SoftwareApplication` or `MobileApplication`; `GameApplication` is an `applicationCategory` value, never a matched type. Requires a non-empty `name`, `offers` resolving to `Offer` (or active subtype) with a non-negative numeric `price` (zero valid for a free app; comma-formatted, negative and non-finite values rejected via a strict decimal parser), and at least one of `aggregateRating` or `review`. Nested `AggregateRating`/`Review` entities are deeply validated by the Review Snippet validator through the shared engine, so this validator only checks presence and reports unresolved references (`partial`/`notMeasured`) without duplicating rating findings. Recommended `applicationCategory` (validated against Google's documented value set, advisory), `operatingSystem` (non-empty text, multiple supported) and `offers.priceCurrency` (recommended when price > 0, ISO 4217 syntax validated) never fail validation. Whether app content is visible, the price is current, and ratings reflect genuine users is reported `notMeasured`; technical validation is separate from Google Search eligibility. Offers, app stores, review pages and external URLs are never fetched. The catalog now stands at 25 features with 14 implemented.
 
-### 4.7 Implemented package: `@open-seo/cli` (Phase CLI.1)
+### 4.7 Implemented package: `@open-seo-agent-kit/cli` (Phase CLI.1)
 
 `packages/cli/` provides the `open-seo` executable (`bin: dist/main.js`):
 
@@ -353,7 +353,7 @@ packages/cli/
 
 `main.ts` parses arguments with `node:util` `parseArgs` (no third-party CLI dependency), then wires `WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine` for exactly one crawl per audit. Crawl limits (`--max-pages`, `--max-depth`) are forwarded through `CrawlOptions`; the crawler's safety defaults are untouched. `SIGINT` aborts the shared `AbortController`, and the process sets `process.exitCode` (0 completed, 1 execution failure or cancellation, 2 invalid arguments). `report.ts` renders a severity-grouped text report or a faithful JSON serialization of the `AuditResult` (Errors expanded to `{ name, message }`, never dropped). Findings never fail the process by themselves.
 
-### 4.8 Implemented package: `@open-seo/mcp` (Phase MCP.1)
+### 4.8 Implemented package: `@open-seo-agent-kit/mcp` (Phase MCP.1)
 
 `packages/mcp/` provides the `open-seo-mcp` executable (`bin: dist/main.js`) built on `@modelcontextprotocol/server` v2 (`McpServer`, `serveStdio`, `registerTool`, `fromJsonSchema`):
 
@@ -372,9 +372,9 @@ packages/mcp/
 
 The following components are planned for later phases and do not exist in the codebase yet:
 
-- **Audit modules** (`@open-seo/audits`, later Phase 3 sub-steps): on-page, content, E-E-A-T, GEO/AEO, schema, backlinks, local, e-commerce, international (technical SEO is implemented in Phase 3A)
-- **Fix engine** (`@open-seo/fixes`, Phase 7): Authorized-only fix proposals and application
-- **Reporting** (`@open-seo/report`, Phase 7): Markdown/JSON report rendering, progress tracking
+- **Audit modules** (`@open-seo-agent-kit/audits`, later Phase 3 sub-steps): on-page, content, E-E-A-T, GEO/AEO, schema, backlinks, local, e-commerce, international (technical SEO is implemented in Phase 3A)
+- **Fix engine** (`@open-seo-agent-kit/fixes`, Phase 7): Authorized-only fix proposals and application
+- **Reporting** (`@open-seo-agent-kit/report`, Phase 7): Markdown/JSON report rendering, progress tracking
 
 No SEO audit rules, scoring, MCP server, Agent Skills, CLI commands, database, or dashboard exists as of Phase 2B.
 

@@ -2,8 +2,8 @@
  * Rule context and rule type for technical SEO rules.
  */
 
-import type { AuditTarget, Finding } from '@open-seo/core';
-import type { CrawlPageResult, CrawlResult } from '@open-seo/crawler';
+import type { AuditTarget, Finding } from '@open-seo-agent-kit/core';
+import type { CrawlPageResult, CrawlResult } from '@open-seo-agent-kit/crawler';
 
 /** Context shared by all technical rules during one audit. */
 export interface RuleContext {

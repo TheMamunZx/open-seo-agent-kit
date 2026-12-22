@@ -7,8 +7,8 @@
  * - Never labels a bounded static HTML mismatch as hidden, spam, or deceptive markup.
  */
 
-import type { Finding } from '@open-seo/core';
-import type { StructuredDataObservation } from '@open-seo/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
+import type { StructuredDataObservation } from '@open-seo-agent-kit/crawler';
 import {
   isContentSignalComplete,
   type ContentSignalName,

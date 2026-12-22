@@ -20,12 +20,12 @@ import { parseArgs } from 'node:util';
 import { writeFile } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { AuditEngine } from '@open-seo/core';
-import type { AuditResult, AuditTarget } from '@open-seo/core';
-import { WebsiteCrawler } from '@open-seo/crawler';
-import type { CrawlOptions } from '@open-seo/crawler';
-import { TechnicalSeoAuditModule } from '@open-seo/audits';
-import type { CrawlProvider } from '@open-seo/audits';
+import { AuditEngine } from '@open-seo-agent-kit/core';
+import type { AuditResult, AuditTarget } from '@open-seo-agent-kit/core';
+import { WebsiteCrawler } from '@open-seo-agent-kit/crawler';
+import type { CrawlOptions } from '@open-seo-agent-kit/crawler';
+import { TechnicalSeoAuditModule } from '@open-seo-agent-kit/audits';
+import type { CrawlProvider } from '@open-seo-agent-kit/audits';
 import { renderTextReport, serializeJsonReport } from './report.js';
 
 /** Validated options for the `audit` command. */

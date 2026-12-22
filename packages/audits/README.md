@@ -1,4 +1,4 @@
-# @open-seo/audits
+# @open-seo-agent-kit/audits
 
 Audit modules and rules for Open SEO: technical SEO, performance, on-page content, structured data, plus GEO and AEO analyses. All rules run over a single shared crawl result.
 
@@ -24,7 +24,7 @@ Findings never invent evidence and never convert unavailable data into zero. GEO
 ## Installation
 
 ```bash
-npm install @open-seo/audits
+npm install @open-seo-agent-kit/audits
 ```
 
 Requires Node.js >= 26.0.0.
@@ -32,9 +32,9 @@ Requires Node.js >= 26.0.0.
 ## Usage
 
 ```ts
-import { AuditEngine } from '@open-seo/core';
-import { WebsiteCrawler } from '@open-seo/crawler';
-import { TechnicalSeoAuditModule } from '@open-seo/audits';
+import { AuditEngine } from '@open-seo-agent-kit/core';
+import { WebsiteCrawler } from '@open-seo-agent-kit/crawler';
+import { TechnicalSeoAuditModule } from '@open-seo-agent-kit/audits';
 
 const engine = new AuditEngine();
 engine.register(new TechnicalSeoAuditModule(new WebsiteCrawler(), { crawlOptions: { maxPages: 20 } }));

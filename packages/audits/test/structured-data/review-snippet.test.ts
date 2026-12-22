@@ -5,7 +5,7 @@
  * No internet access required.
  */
 import { describe, it, expect } from 'vitest';
-import type { CrawlResult, StructuredDataObservation, StructuredDataResult } from '@open-seo/crawler';
+import type { CrawlResult, StructuredDataObservation, StructuredDataResult } from '@open-seo-agent-kit/crawler';
 import { DEFAULT_REGISTRY, VocabularyRegistry } from '../../src/structured-data/vocabulary/registry.js';
 import { reviewSnippetValidator } from '../../src/structured-data/google/validators/review-snippet.js';
 import { googleFeatureRule } from '../../src/structured-data/google/index.js';

@@ -23,8 +23,8 @@
  * claim is made that an event is bookable, verified, or eligible for display.
  */
 
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
-import type { Finding } from '@open-seo/core';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
 import {
   computeStatus,
   getEntityTypeNames,

@@ -1,5 +1,5 @@
 {
-  "name": "@open-seo/cli",
+  "name": "@open-seo-agent-kit/cli",
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO CLI — run website audits from the terminal",
@@ -31,8 +31,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@open-seo/core": "0.1.0",
-    "@open-seo/crawler": "0.1.0",
-    "@open-seo/audits": "0.1.0"
+    "@open-seo-agent-kit/core": "0.1.0",
+    "@open-seo-agent-kit/crawler": "0.1.0",
+    "@open-seo-agent-kit/audits": "0.1.0"
   }
 }

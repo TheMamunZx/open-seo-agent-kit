@@ -1,11 +1,11 @@
-# @open-seo/cli
+# @open-seo-agent-kit/cli
 
 Command-line interface for running Open SEO website audits from a terminal.
 
 ## Installation
 
 ```bash
-npm install -g @open-seo/cli
+npm install -g @open-seo-agent-kit/cli
 # or run from a project install:
 npx open-seo --help
 ```

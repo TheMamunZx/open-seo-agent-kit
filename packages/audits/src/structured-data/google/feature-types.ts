@@ -7,8 +7,8 @@
  * this registry is a snapshot used only for technical validation.
  */
 
-import type { Finding, MeasurementState } from '@open-seo/core';
-import type { StructuredDataObservation } from '@open-seo/crawler';
+import type { Finding, MeasurementState } from '@open-seo-agent-kit/core';
+import type { StructuredDataObservation } from '@open-seo-agent-kit/crawler';
 import type { VocabularyRegistry } from '../vocabulary/registry.js';
 
 /** Surface where a Google feature may appear. */

@@ -2,7 +2,7 @@
  * Editorial rule tests: authorship, publisher transparency, sources, dates.
  */
 import { describe, it, expect } from 'vitest';
-import type { EditorialSignals, PageLink } from '@open-seo/crawler';
+import type { EditorialSignals, PageLink } from '@open-seo-agent-kit/crawler';
 import {
   authorshipRule,
   publisherTransparencyRule,

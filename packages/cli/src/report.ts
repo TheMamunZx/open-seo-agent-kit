@@ -6,7 +6,7 @@
  * values are invented: unavailable data is shown as "Not measured".
  */
 
-import type { AuditResult, Finding, FindingSeverity } from '@open-seo/core';
+import type { AuditResult, Finding, FindingSeverity } from '@open-seo-agent-kit/core';
 
 /** Severity display order (most severe first). */
 const SEVERITY_ORDER: readonly FindingSeverity[] = ['critical', 'high', 'medium', 'low', 'info'];

@@ -2,7 +2,7 @@
  * CLI report rendering tests (Phase CLI.1).
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditResult, Finding, FindingSeverity } from '@open-seo/core';
+import type { AuditResult, Finding, FindingSeverity } from '@open-seo-agent-kit/core';
 import { renderTextReport, serializeJsonReport } from '../src/report.js';
 
 const finding = (o: Partial<Finding> & { severity: FindingSeverity; rule: string }): Finding => ({

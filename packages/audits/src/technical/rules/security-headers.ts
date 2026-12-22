@@ -6,7 +6,7 @@
  * produced and a policy is not labeled insecure merely for lacking a directive.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../finding.js';
 import type { RuleContext, TechnicalRule } from '../rule-context.js';
 

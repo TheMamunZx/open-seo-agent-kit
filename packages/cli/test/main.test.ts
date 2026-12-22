@@ -14,8 +14,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { Writable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { AddressInfo } from 'node:net';
-import type { CrawlOptions, CrawlResult } from '@open-seo/crawler';
-import { WebsiteCrawler } from '@open-seo/crawler';
+import type { CrawlOptions, CrawlResult } from '@open-seo-agent-kit/crawler';
+import { WebsiteCrawler } from '@open-seo-agent-kit/crawler';
 import { main, parseCliArgs, runAudit, writeToStream } from '../src/main.js';
 import { page, crawl, signals } from '../../audits/test/technical/helpers.js';
 

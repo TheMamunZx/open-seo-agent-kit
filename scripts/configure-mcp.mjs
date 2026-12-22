@@ -2,7 +2,7 @@
 /**
  * Portable MCP configuration installer for Open SEO.
  *
- * Registers the compiled `@open-seo/mcp` stdio server (`packages/mcp/dist/main.js`,
+ * Registers the compiled `@open-seo-agent-kit/mcp` stdio server (`packages/mcp/dist/main.js`,
  * exposing `open_seo_audit`) in verified JSON agent configuration files without
  * modifying unrelated servers, existing user settings, or the Skill installer.
  *
@@ -77,7 +77,7 @@ function makeNestedAdapter(pathKeys, buildEntry) {
 }
 
 /**
- * Verified JSON schema adapters for `@open-seo/mcp` over stdio.
+ * Verified JSON schema adapters for `@open-seo-agent-kit/mcp` over stdio.
  */
 export const MCP_ADAPTERS = Object.freeze({
   'mcp-servers': makeNestedAdapter(['mcpServers'], (command, entryPath) => ({
@@ -443,7 +443,7 @@ const HELP_TEXT = `Usage: node scripts/configure-mcp.mjs --agent <agent> --scope
        node scripts/configure-mcp.mjs --list-agents
        node scripts/configure-mcp.mjs --help
 
-Configure the existing Open SEO MCP server (@open-seo/mcp, stdio transport, tool: open_seo_audit)
+Configure the existing Open SEO MCP server (@open-seo-agent-kit/mcp, stdio transport, tool: open_seo_audit)
 for coding agents with safe, verified JSON configuration formats.
 Does NOT install Agent Skills (use scripts/install-skill.mjs separately).
 Does NOT modify unrelated MCP servers or build packages automatically.
@@ -650,7 +650,7 @@ export function resolveMcpAgents(agent, scope, options = {}) {
 }
 
 /**
- * Verify that the compiled `@open-seo/mcp` entrypoint exists.
+ * Verify that the compiled `@open-seo-agent-kit/mcp` entrypoint exists.
  */
 export async function assertMcpEntryExists(mcpEntry) {
   const resolved = resolve(mcpEntry);
@@ -810,7 +810,7 @@ export async function planMcpConfig(options) {
 }
 
 /**
- * Configure `@open-seo/mcp` atomically across all preflighted destinations.
+ * Configure `@open-seo-agent-kit/mcp` atomically across all preflighted destinations.
  */
 export async function configureMcp(options) {
   const plan = await planMcpConfig(options);

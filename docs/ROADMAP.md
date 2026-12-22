@@ -1,7 +1,7 @@
 # Development Roadmap — Open SEO
 
 **Version:** 0.1.0 (Phase 1 — Core Foundation & Contracts)  
-**Status:** Phase 1 implemented — `@open-seo/core` package published  
+**Status:** Phase 1 implemented — `@open-seo-agent-kit/core` package published  
 **Constraint:** Phases 2–8 are planned, not yet implemented.
 
 ## Current phase: Phase 0 — Research & Architecture (complete)
@@ -29,7 +29,7 @@
 - [x] SSRF model hardened: per-connection DNS validation, reject non-public by default, IPv4/IPv6/IPv4-mapped IPv6, bind socket to validated IP with TLS SNI preserved, auto-redirect disabled + manual redirect validation, DNS revalidated every connection, TOCTOU prevention, deliberate operator authorization for allow-listing
 - [x] Response size controls: configurable compressed transfer limit, default 2 MiB decompressed HTML body, separate decompressed size limit, request timeout, per-page/per-audit limits; streaming enforcement; Open SEO safety policy
 - [x] GEO measurement model: GEO Readiness separated from AI Citation Visibility; `measurementState` applied to all findings
-- [x] Package simplification: `@open-seo/core`, `@open-seo/crawler`, `@open-seo/audits`, `@open-seo/cli` initial workspaces
+- [x] Package simplification: `@open-seo-agent-kit/core`, `@open-seo-agent-kit/crawler`, `@open-seo-agent-kit/audits`, `@open-seo-agent-kit/cli` initial workspaces
 - [x] Revised 8-phase roadmap
 
 ## Phase 0.2 — Universal Plugin Packaging Architecture (complete)
@@ -44,16 +44,16 @@
 Goal: Build the repository scaffolding and shared core contracts so audit modules can be added safely.
 
 - [x] Initialize npm workspaces monorepo (TypeScript 7.0.2, strict mode, ESM, Node.js 26 LTS)
-- [x] `@open-seo/core`: `AuditTarget`, `AuditContext`, `FindingEvidence`, `MeasurementState`, `FindingSeverity`, `FindingImpact`, `AuditStatus`, `Finding`, `AuditModuleResult`, `AuditResult`, `AuditModule` types
-- [x] `@open-seo/core`: Measurement model with `measured`/`estimated`/`notMeasured`/`unavailable` discriminated union
-- [x] `@open-seo/core`: `AuditEngine` class — register modules, execute in deterministic order, isolate errors, AbortSignal cancellation, typed `AuditResult`
+- [x] `@open-seo-agent-kit/core`: `AuditTarget`, `AuditContext`, `FindingEvidence`, `MeasurementState`, `FindingSeverity`, `FindingImpact`, `AuditStatus`, `Finding`, `AuditModuleResult`, `AuditResult`, `AuditModule` types
+- [x] `@open-seo-agent-kit/core`: Measurement model with `measured`/`estimated`/`notMeasured`/`unavailable` discriminated union
+- [x] `@open-seo-agent-kit/core`: `AuditEngine` class — register modules, execute in deterministic order, isolate errors, AbortSignal cancellation, typed `AuditResult`
 - [x] Root `package.json` workspaces config, root `tsconfig.json`, core `tsconfig.json`
 - [x] Build scripts, test scripts, typecheck scripts, clean scripts
 - [x] `.gitignore`, package exports map
 - [x] Vitest unit tests: 37 tests passing (types, measurement states, evidence integrity, module registration, execution, error isolation, empty audit, cancellation hardening, result status)
 - [x] `npm install`, `npm run typecheck`, `npm run test`, `npm run build` all pass
 
-Exit criteria: `@open-seo/core` package builds, typechecks, and passes all unit tests. Package exports resolve correctly via npm workspace symlink.
+Exit criteria: `@open-seo-agent-kit/core` package builds, typechecks, and passes all unit tests. Package exports resolve correctly via npm workspace symlink.
 
 ---
 
@@ -63,7 +63,7 @@ Goal: Implement the single network entry point with full SSRF/private-network/DN
 
 ### Phase 2A — Secure HTTP transport foundation (complete — implemented)
 
-- [x] `@open-seo/crawler` package added to npm workspaces (depends on `@open-seo/core`)
+- [x] `@open-seo-agent-kit/crawler` package added to npm workspaces (depends on `@open-seo-agent-kit/core`)
 - [x] URL validation: http/https only, no credentials, port policy, IDN, IP-literal rejection, normalization
 - [x] IP classification: deny-by-default against IANA registries; IPv4-mapped IPv6 normalized; not only RFC1918
 - [x] Per-connection DNS resolution + validation inside the socket `lookup` (rebinding-safe, no TOCTOU)
@@ -105,7 +105,7 @@ Goal: First audit capability, covering crawlability, indexability, security, URL
 
 ### Phase 3A — Technical SEO audit foundation (complete)
 
-- [x] `@open-seo/audits` package created (depends on core + crawler)
+- [x] `@open-seo-agent-kit/audits` package created (depends on core + crawler)
 - [x] `TechnicalSeoAuditModule` implementing the core `AuditModule` contract with injected `WebsiteCrawler`
 - [x] Bounded HTML document signals extracted (title, description, meta robots/googlebot, canonical, H1, lang, retrieval time, parse availability) — no raw HTML stored
 - [x] Modular rules: availability, indexability, canonical, metadata, headings, redirects, HTTPS
@@ -371,7 +371,7 @@ Goal: Cover on-page, content, and E-E-A-T requirements.
 - [x] 54 new SoftwareApplication tests (1,287 total tests across 48 files)
 - [x] Typecheck, build, and vocabulary verification passed
 
-Internal modules within `@open-seo/audits`:
+Internal modules within `@open-seo-agent-kit/audits`:
 - On-page: title tags, meta descriptions, H1–H3 hierarchy, keyword placement, internal linking, image alt text
 - Content: word-count floors by page type (guidance, not ranking factor), readability proxy (Flesch), freshness dates, thin content, AI content markers, E-E-A-T Who/How/Why test
 - AI citation readiness (shared with GEO): quotable statements, structured answers, attribution
@@ -385,7 +385,7 @@ Exit criteria: On-page + content audits run on a sample site; E-E-A-T breakdown 
 
 Goal: GEO and AEO are first-class capabilities, separate from technical and on-page SEO.
 
-Internal module within `@open-seo/audits`:
+Internal module within `@open-seo-agent-kit/audits`:
 - GEO Readiness (website-side, measurable): citability, structural readability, AI crawler access (OAI-SearchBot, Claude-SearchBot, PerplexityBot vs training-only GPTBot/ClaudeBot/Google-Extended), llms.txt detection (no weight per Google), RSL 1.0, SSR vs CSR
 - AI Citation Visibility: NOT claimed from HTML inspection alone; requires actual platform-specific observation or authorized external data source (`unavailable` unless confirmed)
 - Platform breakdown: Google AIO/AI Mode, ChatGPT, Perplexity, Bing Copilot (qualitative unless paid data source present)
@@ -399,7 +399,7 @@ Exit criteria: GEO audit distinguishes citability (search) from training access 
 
 Goal: Cover the remaining core requirements and optional paid research integrations.
 
-Internal modules within `@open-seo/audits`:
+Internal modules within `@open-seo-agent-kit/audits`:
 - Schema: structured data validation, recommendations (Article, Organization, Person, Product, FAQ/QAPage)
 - Backlinks: backlink profile heuristics (free); `unavailable` unless paid adapter confirms
 - Local: local business signals, NAP consistency, maps
@@ -416,8 +416,8 @@ Exit criteria: All 18 core requirements have at least a free implementation path
 
 Goal: Turn findings into actionable plans and verified fixes.
 
-- `@open-seo/report`: Markdown/JSON report rendering, progress tracking, re-audit diff (before/after findings), improvement plan generation
-- `@open-seo/fixes`: fix proposals, diff review, explicit authorization, sandboxed writes to repo, test validation after apply
+- `@open-seo-agent-kit/report`: Markdown/JSON report rendering, progress tracking, re-audit diff (before/after findings), improvement plan generation
+- `@open-seo-agent-kit/fixes`: fix proposals, diff review, explicit authorization, sandboxed writes to repo, test validation after apply
 - CLI: `open-seo report <auditId>`, `open-seo plan <auditId>`, `open-seo fix <findingId> --authorize`
 - Read-only-by-default enforcement verified in tests
 
@@ -429,14 +429,14 @@ Exit criteria: Full `audit → report → plan → (authorized) fix → validate
 
 Goal: Expose Open SEO to agents and release a beta.
 
-- `@open-seo/mcp`: official MCP server exposing audit tools/resources (`@modelcontextprotocol/server` v2)
+- `@open-seo-agent-kit/mcp`: official MCP server exposing audit tools/resources (`@modelcontextprotocol/server` v2)
 - `skills/open-seo-audit/`, `skills/open-seo-geo/`, etc.: Agent Skills `SKILL.md` definitions (portable, shared across agents)
 - Agent Plugins 1.0 packaging: `plugin.json` + `skills/` + `mcp.json` for conformant clients (Claude Code, OpenCode, Gemini CLI, Cursor, Copilot, Codex)
 - Antigravity Native Plugin packaging: `.antigravity-plugin/plugin.json` + `skills/` + `mcp_config.json` + optional `agents/`, `rules/`, `hooks.json`, validated with `agy plugin validate --strict`
 - Agent-specific integration templates: Claude Code (`.claude/skills/`, `.claude/commands/`), OpenCode, Gemini CLI (`.gemini/skills/`), Cursor (`.cursor/skills/`), Copilot (VS Code), Codex CLI (`.agents/skills/`)
 - `skills-ref validation` in CI for every `SKILL.md`; plugin manifests validated against their respective schemas
 - CLI installer packaging (npm)
-- Beta release (npm `@open-seo/cli`)
+- Beta release (npm `@open-seo-agent-kit/cli`)
 
 Exit criteria: `open-seo` skill installs and runs in at least Claude Code and OpenCode; Agent Plugins 1.0 plugin validates against `schemas/1.0.0`; Antigravity Native Plugin validates with `agy plugin validate --strict`; MCP server passes protocol conformance checks; beta available; all security requirements from docs/SECURITY.md have test coverage.
 
@@ -449,12 +449,12 @@ Exit criteria: `open-seo` skill installs and runs in at least Claude Code and Op
 | Phase 0 | Complete | Review required before Phase 1 |
 | Phase 0.1 | Complete | Architecture review |
 | Phase 0.2 | Complete | Architecture review |
-| Phase 1 | Complete | Implemented — `@open-seo/core` |
+| Phase 1 | Complete | Implemented — `@open-seo-agent-kit/core` |
 | Phase 1.1 | Complete | Audit engine cancellation hardening |
-| Phase 2A | Complete | Secure HTTP transport foundation — `@open-seo/crawler` |
+| Phase 2A | Complete | Secure HTTP transport foundation — `@open-seo-agent-kit/crawler` |
 | Phase 2B | Complete | Website crawling engine (robots, sitemap, BFS) |
 | Phase 2B.1 | Complete | Final crawler security hardening (DNS cancellation, redirect scope, sitemap limits) |
-| Phase 3A | Complete | Technical SEO audit foundation — `@open-seo/audits` |
+| Phase 3A | Complete | Technical SEO audit foundation — `@open-seo-agent-kit/audits` |
 | Phase 3A.1 | Complete | Indexability directive accuracy |
 | Phase 3B.1 | Complete | Crawl integrity & URL analysis |
 | Phase 3B.2 | Complete | Security headers, TLS & mobile readiness signals |

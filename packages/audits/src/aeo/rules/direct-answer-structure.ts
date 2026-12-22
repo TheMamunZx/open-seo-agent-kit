@@ -8,7 +8,7 @@
  *   answer rankings, or answer quality.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { isContentSignalComplete } from '../../content-completeness.js';
 import { makeFinding } from '../../technical/finding.js';
 import type { RuleContext, SiteRule } from '../../technical/rule-context.js';

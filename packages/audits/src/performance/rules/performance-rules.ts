@@ -3,7 +3,7 @@
  * comparison. Keeps field/lab, origin/page and phone/desktop strictly separate.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../../technical/finding.js';
 import { syntheticPage } from '../../technical/site-rules/util.js';
 import type { SiteRule } from '../../technical/rule-context.js';

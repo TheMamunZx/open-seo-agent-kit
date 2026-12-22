@@ -3,14 +3,14 @@
  * attribution signals, and single-crawl integration with TechnicalSeoAuditModule.
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditContext, AuditTarget, Finding } from '@open-seo/core';
+import type { AuditContext, AuditTarget, Finding } from '@open-seo-agent-kit/core';
 import type {
   ContentSignals,
   CrawlOptions,
   CrawlPageResult,
   CrawlResult,
   EditorialSignals,
-} from '@open-seo/crawler';
+} from '@open-seo-agent-kit/crawler';
 import {
   GEO_MODULE_ID,
   GEO_SITE_RULES,

@@ -6,8 +6,8 @@
  * No runtime network access; validators run over the existing crawl result.
  */
 
-import type { CrawlPageResult, StructuredDataObservation, StructuredDataResult } from '@open-seo/crawler';
-import type { Finding } from '@open-seo/core';
+import type { CrawlPageResult, StructuredDataObservation, StructuredDataResult } from '@open-seo-agent-kit/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { GoogleFeatureValidator, type FeatureValidator } from './validators/shared.js';
 import { articleValidator } from './validators/article.js';
 import { breadcrumbValidator } from './validators/breadcrumb.js';

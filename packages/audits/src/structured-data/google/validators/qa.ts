@@ -28,8 +28,8 @@
  * validation never implies Google Search eligibility or appearance.
  */
 
-import type { CrawlPageResult, StructuredDataObservation } from '@open-seo/crawler';
-import type { Finding } from '@open-seo/core';
+import type { CrawlPageResult, StructuredDataObservation } from '@open-seo-agent-kit/crawler';
+import type { Finding } from '@open-seo-agent-kit/core';
 import {
   computeStatus,
   getEntityTypeNames,

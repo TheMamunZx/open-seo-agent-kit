@@ -1,5 +1,5 @@
 {
-  "name": "@open-seo/mcp",
+  "name": "@open-seo-agent-kit/mcp",
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO MCP server — expose website SEO audits over Model Context Protocol",
@@ -32,9 +32,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.5.0",
-    "@open-seo/core": "0.1.0",
-    "@open-seo/crawler": "0.1.0",
-    "@open-seo/audits": "0.1.0"
+    "@open-seo-agent-kit/core": "0.1.0",
+    "@open-seo-agent-kit/crawler": "0.1.0",
+    "@open-seo-agent-kit/audits": "0.1.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.5.0"

@@ -8,9 +8,9 @@ When an installed compatible agent receives this command, it understands that th
 
 ## Status
 
-**Phase 5B.2.12 — Google Software Application Structured Data Validator.** Implemented: `@open-seo/core` (contracts, audit engine, measurement model), `@open-seo/crawler` (secure transport + BFS crawler + bounded document/content/editorial/link/paragraph/structured-data signals), and `@open-seo/audits` (technical SEO, performance, on-page content, editorial transparency, content-quality, structured-data diagnostics, offline Schema.org vocabulary validation, and an offline Google Feature Registry with Article, Breadcrumb, Discussion Forum, Employer Aggregate Rating, Event, JobPosting, LocalBusiness, Product (Snippet, Merchant Listing, Variants), Profile Page, Q&A, Recipe, Review Snippet, Software App and Video validators) — 14/25 Google validators implemented, 1,287 tests across 48 files. See `docs/ROADMAP.md` and `docs/DECISIONS/ADR-0001.md`.
+**Phase 5B.2.12 — Google Software Application Structured Data Validator.** Implemented: `@open-seo-agent-kit/core` (contracts, audit engine, measurement model), `@open-seo-agent-kit/crawler` (secure transport + BFS crawler + bounded document/content/editorial/link/paragraph/structured-data signals), and `@open-seo-agent-kit/audits` (technical SEO, performance, on-page content, editorial transparency, content-quality, structured-data diagnostics, offline Schema.org vocabulary validation, and an offline Google Feature Registry with Article, Breadcrumb, Discussion Forum, Employer Aggregate Rating, Event, JobPosting, LocalBusiness, Product (Snippet, Merchant Listing, Variants), Profile Page, Q&A, Recipe, Review Snippet, Software App and Video validators) — 14/25 Google validators implemented, 1,287 tests across 48 files. See `docs/ROADMAP.md` and `docs/DECISIONS/ADR-0001.md`.
 
-## Structured data (`@open-seo/crawler` + `@open-seo/audits`)
+## Structured data (`@open-seo-agent-kit/crawler` + `@open-seo-agent-kit/audits`)
 
 Bounded extraction of JSON-LD, Microdata and RDFa from the existing parse5 document into a unified `StructuredDataObservation` model (format, source block index, types, itemId, context, bounded properties, relationships, extraction status). JSON-LD is parsed with `JSON.parse` only (no `eval`/`Function`), supports objects, arrays, `@graph`, nested entities, multiple `@type`, and `@id` references; malformed blocks are isolated per block. Microdata and RDFa are implemented as documented subsets (itemref and unresolved prefixes marked partial). Remote `@context`/vocabularies are never fetched.
 
@@ -52,7 +52,7 @@ The registry supports technical validation of Article (no required properties; r
 
 Image URLs are never fetched; their crawlability or indexability is never claimed from markup alone. JSON-LD nested entities resolve to deterministic internal observation IDs independent of source `@id`; explicit `@id` values are preserved in `itemId` with an `identityKind` classification (`iri`/`source-blank-node`/`generated-anonymous`), so generated anonymous IDs can never collide with explicit blank-node identifiers. Validation runs over the existing crawl result: no second crawl, no network requests, no Rich Results Test API, no Search Console. Findings are advisory ("Google documented technical checks passed") and never imply Google confirmation of appearance. See `packages/audits/src/structured-data/google/`.
 
-## GEO audit rules (`@open-seo/audits`)
+## GEO audit rules (`@open-seo-agent-kit/audits`)
 
 Four GEO rules run as `SiteRule` checks inside `TechnicalSeoAuditModule` over the shared `CrawlResult` (one crawl per audit, no extra network requests). Findings are emitted inside the `technical-seo` `AuditModuleResult` with individual `Finding.module = "geo"`:
 
@@ -61,7 +61,7 @@ Four GEO rules run as `SiteRule` checks inside `TechnicalSeoAuditModule` over th
 - **`geo-content-extractability`**: reports static HTML `contentRegion`, `regionSelectionMethod`, `regionCount`, heading/H1 counts, `wordCount`, and `paragraphCount` (`notMeasured` when unfetched, missing signals, or the heading, paragraph, or text evidence it consumes is incomplete). `body-fallback` is not confirmed semantic main content, and these observations do not predict AI citations, rankings, or model extraction.
 - **`geo-attribution-signals`**: separates explicit metadata, `rel="author"`, semantic attributes, and heuristic selectors; distinguishes `publisher` from `og:site_name`/`application-name` (not proof of a legal publisher entity); separates `published`/`modified` dates from `contextual`/`ambiguous` dates (`estimated` for heuristic-only or unconfirmed date signals; `notMeasured` when extraction is incomplete). No E-E-A-T or credibility score is computed.
 
-## AEO audit rules (`@open-seo/audits`)
+## AEO audit rules (`@open-seo-agent-kit/audits`)
 
 Three AEO rules run as `SiteRule` checks inside `TechnicalSeoAuditModule` over the shared `CrawlResult` (one crawl per audit, no extra network requests), reusing DOM-ordered `ContentSignals.sections`, `disclosures`, and `definitionGroups` extracted during the existing parse5 pass. Findings are emitted inside the `technical-seo` `AuditModuleResult` with individual `Finding.module = "aeo"`:
 
@@ -75,7 +75,7 @@ Disclosure and definition observations are bounded and DOM-ordered: `disclosures
 
 **Boundaries:** static HTML only; client-side rendered content, CSS visibility, and interactive state are not observed. FAQ/QAPage alignment is a bounded whitespace/case-normalized substring comparison, not semantic matching or rendered-visibility verification. Claim-to-citation analysis is deferred. None of these rules predict or guarantee featured snippets, AI citations, answer rankings, or answer quality.
 
-## Content-quality diagnostics (`@open-seo/audits`)
+## Content-quality diagnostics (`@open-seo-agent-kit/audits`)
 
 Bounded paragraph observations (fingerprint, normalized snippet ≤512 chars, word count, order; ≤100 per page) are extracted from the content region (excluding nav/header/footer). Rules run over the same `CrawlResult` with module ids `onpage-content-integrity`, `onpage-content-repetition`, `onpage-content-structure`:
 
@@ -85,7 +85,7 @@ Bounded paragraph observations (fingerprint, normalized snippet ≤512 chars, wo
 
 **Boundaries:** no content-quality, originality, AI-detection, people-first or E-E-A-T score is computed. The engine cannot determine search-intent satisfaction, first-hand experience, factual accuracy, comprehensiveness, genuine originality, trustworthiness, or human/AI authorship.
 
-## Editorial transparency analysis (`@open-seo/audits`)
+## Editorial transparency analysis (`@open-seo-agent-kit/audits`)
 
 Bounded `EditorialSignals` (authors, publisher metadata, dates) are extracted per HTML page. Rules run as site rules over the same `CrawlResult` with distinct module ids:
 
@@ -96,7 +96,7 @@ Bounded `EditorialSignals` (authors, publisher metadata, dates) are extracted pe
 
 **E-E-A-T boundaries:** these rules report observable HTML signals and clearly labeled heuristics only. They never verify expertise, identity, reputation, first-hand experience, or factual accuracy, and never compute an E-E-A-T, trust, or authority score. Trust is the most important E-E-A-T component but cannot be fully measured from static HTML.
 
-## On-page content analysis (`@open-seo/audits`)
+## On-page content analysis (`@open-seo-agent-kit/audits`)
 
 Bounded `ContentSignals` are extracted per HTML page by the crawler (`main` → `article` → `role=main` → `body` fallback, with the method recorded). Rules run as site rules over the same `CrawlResult` (one crawl per audit) with distinct module identifiers:
 
@@ -106,7 +106,7 @@ Bounded `ContentSignals` are extracted per HTML page by the crawler (`main` → 
 
 No AI-content detection, plagiarism, grammar, originality or keyword-density scoring is implemented.
 
-## Performance intelligence (`@open-seo/audits`)
+## Performance intelligence (`@open-seo-agent-kit/audits`)
 
 Field and lab data are kept strictly separate; no combined score is produced.
 
@@ -117,7 +117,7 @@ Field and lab data are kept strictly separate; no combined score is produced.
 
 Enabling performance sends the target URL to Google APIs; it is off unless configured. Baseline Open SEO works with no paid API.
 
-## Technical SEO audit (`@open-seo/audits`)
+## Technical SEO audit (`@open-seo-agent-kit/audits`)
 
 `TechnicalSeoAuditModule` implements the core `AuditModule` contract. It takes a `WebsiteCrawler` via dependency injection, performs exactly one crawl per execution, passes the `AbortSignal` through, and runs all technical rules against the shared `CrawlResult`. It never fetches pages directly and never creates its own HTTP client.
 
@@ -170,9 +170,9 @@ Some rules are **informational**, not confirmed ranking problems: `multiple-h1` 
 - Indexed status of a crawled page is never asserted; only directives are reported.
 - Duplicate detection is exact-string across crawled pages only.
 
-## Implemented Crawler API (`@open-seo/crawler`)
+## Implemented Crawler API (`@open-seo-agent-kit/crawler`)
 
-The crawler provides the secure HTTP transport foundation. It depends on `@open-seo/core`; core never depends on crawler.
+The crawler provides the secure HTTP transport foundation. It depends on `@open-seo-agent-kit/core`; core never depends on crawler.
 
 | Export | Description |
 |---|---|
@@ -241,7 +241,7 @@ The seed URL's redirect chain establishes the **effective crawl origin**, which 
 
 Requested limits are clamped to the hard maximums. Truncation is reported explicitly (`truncated` + reason), never silently treated as complete.
 
-## Implemented Core API (`@open-seo/core`)
+## Implemented Core API (`@open-seo-agent-kit/core`)
 
 The core package provides the foundational contracts for the Open SEO audit engine. It contains no SEO-specific crawling or auditing logic.
 
@@ -322,7 +322,7 @@ SEO, GEO and AEO are first-class capabilities in the architecture — not aftert
 5. Code fixes are applied **only** when repository access is available and the user explicitly authorizes them. Every modification is validated with tests.
 6. Open SEO never modifies a production website without explicit authorization.
 
-## CLI (`@open-seo/cli`)
+## CLI (`@open-seo-agent-kit/cli`)
 
 Run an audit from a terminal without writing any application code. The CLI wires the existing pipeline (`WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine`), performs exactly one crawl per audit, and keeps the crawler's safety defaults (SSRF/DNS-rebinding protection, robots, rate limits) enabled.
 
@@ -345,7 +345,7 @@ node packages/cli/dist/main.js audit https://example.com
 
 Text reports group findings by severity with rule id, affected URL, measurement state and recommendation; `--json` emits the raw `AuditResult`. Exit codes: `0` audit completed (findings may still be present), `1` crawl/audit failure or cancellation, `2` invalid arguments.
 
-## MCP Server (`@open-seo/mcp`)
+## MCP Server (`@open-seo-agent-kit/mcp`)
 
 Expose the Open SEO audit engine to MCP-compatible AI agents over `stdio` using the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server`). The server wires the same read-only pipeline (`WebsiteCrawler → TechnicalSeoAuditModule → AuditEngine`) with SSRF/DNS-rebinding protections, robots.txt compliance, rate limits, and request cancellation (`ctx.mcpReq.signal`) intact.
 
@@ -418,7 +418,7 @@ See [docs/agent-compatibility.md](docs/agent-compatibility.md) for the full 28-a
 
 ### Configuring the MCP Server
 
-Build Open SEO first so `packages/mcp/dist/main.js` exists (`npm install && npm run build`). Then use the separate dependency-free MCP configurator to register `@open-seo/mcp` (`stdio` transport, tool `open_seo_audit`) without touching unrelated MCP servers or Agent Skill files:
+Build Open SEO first so `packages/mcp/dist/main.js` exists (`npm install && npm run build`). Then use the separate dependency-free MCP configurator to register `@open-seo-agent-kit/mcp` (`stdio` transport, tool `open_seo_audit`) without touching unrelated MCP servers or Agent Skill files:
 
 ```bash
 # List automated JSON agents (20), manual/extension agents (5), paths, and adapters
@@ -460,29 +460,29 @@ Auditing is **read-only by default**. Protections are designed against SSRF, pri
 
 ```
 packages/
-  core/      @open-seo/core        — shared types, measurement model, finding model, audit engine
-  crawler/   @open-seo/crawler     — URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, BFS crawler, document signals
-  audits/    @open-seo/audits      — technical SEO audit module and rules
-  cli/       @open-seo/cli         — terminal CLI: runs the audit pipeline and renders text/JSON reports
-  mcp/       @open-seo/mcp         — stdio MCP server exposing the open_seo_audit tool
+  core/      @open-seo-agent-kit/core        — shared types, measurement model, finding model, audit engine
+  crawler/   @open-seo-agent-kit/crawler     — URL validation, IP classification, DNS-pinned lookup, Safe HTTP client, BFS crawler, document signals
+  audits/    @open-seo-agent-kit/audits      — technical SEO audit module and rules
+  cli/       @open-seo-agent-kit/cli         — terminal CLI: runs the audit pipeline and renders text/JSON reports
+  mcp/       @open-seo-agent-kit/mcp         — stdio MCP server exposing the open_seo_audit tool
 skills/             Agent Skills (SKILL.md per skill — portable across agents)
 integrations/       Agent-specific integration code
 plugins/            Provider-specific plugin packages (Agent Plugins 1.0, Antigravity Native)
 docs/               Product, architecture, compatibility, security, roadmap, ADRs
 ```
 
-Additional workspace packages (`@open-seo/fixes`, `@open-seo/report`) are introduced in later phases as their boundaries justify separation.
+Additional workspace packages (`@open-seo-agent-kit/fixes`, `@open-seo-agent-kit/report`) are introduced in later phases as their boundaries justify separation.
 
 
 ## Plugin packaging
 
-Open SEO is distributed to agents through portable plugin packages. The core SEO/GEO/AEO capabilities live in the `@open-seo/*` npm packages and are independent of any agent-specific configuration. Plugin packaging is a thin distribution layer:
+Open SEO is distributed to agents through portable plugin packages. The core SEO/GEO/AEO capabilities live in the `@open-seo-agent-kit/*` npm packages and are independent of any agent-specific configuration. Plugin packaging is a thin distribution layer:
 
 - **Agent Skills** (`SKILL.md`) — the portable, cross-agent component, reused across Claude Code, OpenCode, Gemini CLI, Cursor, Copilot, and Codex.
 - **Agent Plugins 1.0** (`plugin.json` + `skills/` + `mcp.json`) — for clients conforming to the [Agent Plugins Specification 1.0.0](https://agent-plugins.org/specification).
 - **Antigravity Native Plugin** (`.antigravity-plugin/plugin.json` + `skills/` + `mcp_config.json` + optional `agents/`, `rules/`, `hooks.json`) — for Google Antigravity, validated with `agy plugin validate --strict`.
 
-Plugin packages contain no SEO business logic — skills instruct the agent to invoke the Open SEO CLI or MCP server. All crawling, auditing, scoring, and reporting logic lives exclusively in the `@open-seo/*` packages.
+Plugin packages contain no SEO business logic — skills instruct the agent to invoke the Open SEO CLI or MCP server. All crawling, auditing, scoring, and reporting logic lives exclusively in the `@open-seo-agent-kit/*` packages.
 
 ## Free vs paid integrations
 

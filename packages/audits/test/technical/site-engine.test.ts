@@ -3,8 +3,8 @@
  * error isolation, cancellation, and determinism.
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditContext, AuditTarget, Finding } from '@open-seo/core';
-import type { CrawlOptions, CrawlResult, PageLink } from '@open-seo/crawler';
+import type { AuditContext, AuditTarget, Finding } from '@open-seo-agent-kit/core';
+import type { CrawlOptions, CrawlResult, PageLink } from '@open-seo-agent-kit/crawler';
 import { TechnicalSeoAuditModule, type CrawlProvider } from '../../src/technical/technical-audit.js';
 import { sitemapConsistencyRule } from '../../src/technical/site-rules/sitemap-consistency.js';
 import type { SiteRule } from '../../src/technical/rule-context.js';

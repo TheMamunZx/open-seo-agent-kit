@@ -6,7 +6,7 @@
  * destinations. A link to an unvisited or robots-blocked page is NOT broken.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../finding.js';
 import type { RuleContext, SiteRule } from '../rule-context.js';
 import { syntheticPage } from './util.js';

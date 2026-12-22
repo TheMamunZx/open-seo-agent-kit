@@ -9,8 +9,8 @@ import type {
   AuditModuleResult,
   AuditTarget,
   Finding,
-} from '@open-seo/core';
-import type { CrawlOptions, CrawlPageResult, CrawlResult } from '@open-seo/crawler';
+} from '@open-seo-agent-kit/core';
+import type { CrawlOptions, CrawlPageResult, CrawlResult } from '@open-seo-agent-kit/crawler';
 import type { RuleContext, SiteRule, TechnicalRule } from './rule-context.js';
 import { TECHNICAL_RULES } from './rules/index.js';
 import { SITE_RULES } from './site-rules/index.js';

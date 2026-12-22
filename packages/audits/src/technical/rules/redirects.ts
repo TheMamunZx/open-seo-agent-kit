@@ -6,7 +6,7 @@
  * status codes are not captured by the crawler in this phase.
  */
 
-import type { Finding } from '@open-seo/core';
+import type { Finding } from '@open-seo-agent-kit/core';
 import { makeFinding } from '../finding.js';
 import type { RuleContext, TechnicalRule } from '../rule-context.js';
 

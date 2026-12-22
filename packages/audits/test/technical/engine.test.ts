@@ -3,8 +3,8 @@
  * rule error isolation, cancellation, partial preservation, dedupe, determinism.
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditContext, AuditTarget } from '@open-seo/core';
-import type { CrawlOptions, CrawlResult } from '@open-seo/crawler';
+import type { AuditContext, AuditTarget } from '@open-seo-agent-kit/core';
+import type { CrawlOptions, CrawlResult } from '@open-seo-agent-kit/crawler';
 import {
   TechnicalSeoAuditModule,
   type CrawlProvider,

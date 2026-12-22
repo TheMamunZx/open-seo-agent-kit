@@ -2,7 +2,7 @@
  * Focused unit and single-crawl integration tests for AEO audit rules (Step 7B).
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditContext, AuditTarget, Finding } from '@open-seo/core';
+import type { AuditContext, AuditTarget, Finding } from '@open-seo-agent-kit/core';
 import type {
   ContentExtractionCompleteness,
   ContentSectionSummary,
@@ -14,7 +14,7 @@ import type {
   CrawlResult,
   StructuredDataObservation,
   StructuredDataResult,
-} from '@open-seo/crawler';
+} from '@open-seo-agent-kit/crawler';
 import {
   AEO_MODULE_ID,
   AEO_SITE_RULES,

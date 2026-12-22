@@ -3,7 +3,7 @@
  * headings, redirects, HTTPS, plus false-positive regressions.
  */
 import { describe, it, expect } from 'vitest';
-import type { CrawlPageResult } from '@open-seo/crawler';
+import type { CrawlPageResult } from '@open-seo-agent-kit/crawler';
 import { availabilityRule } from '../../src/technical/rules/availability.js';
 import { indexabilityRule } from '../../src/technical/rules/indexability.js';
 import { canonicalRule } from '../../src/technical/rules/canonical.js';

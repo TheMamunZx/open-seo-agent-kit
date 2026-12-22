@@ -1,4 +1,4 @@
-# @open-seo/crawler
+# @open-seo-agent-kit/crawler
 
 Secure web crawling and HTTP transport for Open SEO: SSRF-hardened fetching, DNS pinning, robots.txt (RFC 9309), sitemap parsing, and bounded HTML signal extraction.
 
@@ -18,7 +18,7 @@ Secure web crawling and HTTP transport for Open SEO: SSRF-hardened fetching, DNS
 ## Installation
 
 ```bash
-npm install @open-seo/crawler
+npm install @open-seo-agent-kit/crawler
 ```
 
 Requires Node.js >= 26.0.0.
@@ -26,7 +26,7 @@ Requires Node.js >= 26.0.0.
 ## Usage
 
 ```ts
-import { WebsiteCrawler, SafeHttpClient, validateUrl } from '@open-seo/crawler';
+import { WebsiteCrawler, SafeHttpClient, validateUrl } from '@open-seo-agent-kit/crawler';
 
 const target = validateUrl('https://example.com');
 

@@ -10,9 +10,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import type { AuditResult } from '@open-seo/core';
-import type { CrawlOptions, CrawlResult } from '@open-seo/crawler';
-import { WebsiteCrawler } from '@open-seo/crawler';
+import type { AuditResult } from '@open-seo-agent-kit/core';
+import type { CrawlOptions, CrawlResult } from '@open-seo-agent-kit/crawler';
+import { WebsiteCrawler } from '@open-seo-agent-kit/crawler';
 import {
   OPEN_SEO_AUDIT_TOOL_NAME,
   OPEN_SEO_MCP_SERVER_INFO,

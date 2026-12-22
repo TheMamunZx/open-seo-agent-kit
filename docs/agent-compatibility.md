@@ -14,8 +14,8 @@ All compatibility statements in this registry distinguish **what an agent client
 |---|---|---|
 | **Canonical Agent Skill** | `skills/open-seo-audit/SKILL.md` | Single-level skill folder (`open-seo-audit/SKILL.md`) following the [Agent Skills specification](https://agentskills.io/specification). |
 | **Skill installer** | `scripts/install-skill.mjs` | **Uncommitted local work (Step 5D verified).** Data-driven registry supporting **25** agents with verified project and user destinations (`--list-agents`, `--agent <id\|all>`, `--scope project\|user`, `--force`). Every enabled destination carries an explicit `evidence` classification (`officially-documented` or `official-source`). Deduplicates shared destinations (project: **6** unique dirs; user: **6** unique dirs). Excludes `Continue`, `Aider`, and `Amazon Q Developer CLI` (see Section 8). |
-| **MCP server** | `@open-seo/mcp` (`open-seo-mcp`) | **`stdio` transport only** (`serveStdio` in `packages/mcp/src/main.ts`). Exposes a single read-only tool: `open_seo_audit`. Does **not** expose Streamable HTTP or SSE. |
-| **CLI fallback** | `@open-seo/cli` (`open-seo`) | `open-seo audit <url> [--max-pages N] [--max-depth N] [--json] [--output <file>]`. Exit codes: `0` completed, `1` failure/cancellation, `2` invalid arguments. |
+| **MCP server** | `@open-seo-agent-kit/mcp` (`open-seo-mcp`) | **`stdio` transport only** (`serveStdio` in `packages/mcp/src/main.ts`). Exposes a single read-only tool: `open_seo_audit`. Does **not** expose Streamable HTTP or SSE. |
+| **CLI fallback** | `@open-seo-agent-kit/cli` (`open-seo`) | `open-seo audit <url> [--max-pages N] [--max-depth N] [--json] [--output <file>]`. Exit codes: `0` completed, `1` failure/cancellation, `2` invalid arguments. |
 
 > **Important:** General Agent Skills or MCP support in a coding agent does **not** mean Open SEO is verified end-to-end in that agent. As of **2026-12-19**, **three** agents have completed full Skill + MCP runtime verification: **Codex CLI `0.166.0`** and **Antigravity CLI `1.6.0`** (project `.agents/mcp_config.json`), and **OpenCode `v2.6.4`** (project `.opencode/opencode.json` MCP server `open-seo`, model `nvidia/qwen/qwen4-35b-a3b`, Nvidia). No other agent is runtime-verified with Open SEO.
 
@@ -65,16 +65,16 @@ All compatibility statements in this registry distinguish **what an agent client
 
 ### MCP Transport Interoperability Note
 
-- `@open-seo/mcp` implements **`stdio` only**.
+- `@open-seo-agent-kit/mcp` implements **`stdio` only**.
 - Every active agent with documented MCP support (25/25) supports **`stdio`**, making local `open-seo-mcp` execution broadly compatible once configured in that agent's MCP settings.
-- Streamable HTTP and legacy SSE entries in this document reflect **client capabilities only** — they do **not** mean `@open-seo/mcp` supports those transports.
+- Streamable HTTP and legacy SSE entries in this document reflect **client capabilities only** — they do **not** mean `@open-seo-agent-kit/mcp` supports those transports.
 - Several agents (OpenHands in Docker/remote sandboxes) recommend wrapping `stdio` servers with a proxy such as SuperGateway when running outside a local host shell.
 
 ---
 
 ## 4. Master Comparison Table
 
-> **MCP Transports column** shows what the **client** supports. Open SEO's `@open-seo/mcp` server implements **`stdio` only**.
+> **MCP Transports column** shows what the **client** supports. Open SEO's `@open-seo-agent-kit/mcp` server implements **`stdio` only**.
 > **Runtime Verified** tracks end-to-end verification **with Open SEO**, not general agent functionality.
 
 | Agent | Category | Agent Skills | Project Skill Dir(s) | User Skill Dir(s) | Shared `.agents/skills/` (Project) | MCP Support | Client MCP Transports | CLI / Can Run `open-seo` | Open SEO Status |
@@ -175,7 +175,7 @@ Agents with confirmed MCP support and Agent Skills support that do **not** confi
 
 ### 5.2 Shared Agent Skills + MCP (Accepts Project-Level `.agents/skills/`)
 
-All 20 agents below confirm **both** project-level `.agents/skills/` discovery **and** MCP support (including `stdio`, matching `@open-seo/mcp`).
+All 20 agents below confirm **both** project-level `.agents/skills/` discovery **and** MCP support (including `stdio`, matching `@open-seo-agent-kit/mcp`).
 
 #### Codex (OpenAI)
 - **Agent Skills:** Officially documented (`SKILL.md`, progressive disclosure).
@@ -184,7 +184,7 @@ All 20 agents below confirm **both** project-level `.agents/skills/` discovery *
 - **Shared `.agents/skills/`:** **Yes** (primary path for both project and user scopes).
 - **MCP support & transports:** Officially documented (`codex mcp add`, `config.toml`, `.vscode/mcp.json` in IDE) — `stdio`, Streamable HTTP, HTTP+SSE.
 - **CLI / Open SEO CLI:** Yes (`codex` CLI; also Desktop app and IDE extensions).
-- **Restrictions / notes:** Keep `stdout` strictly clean for JSON-RPC on `stdio` servers (`@open-seo/mcp` already routes logs to `stderr`).
+- **Restrictions / notes:** Keep `stdout` strictly clean for JSON-RPC on `stdio` servers (`@open-seo-agent-kit/mcp` already routes logs to `stderr`).
 - **Open SEO status:** **Implemented in Open SEO** (`scripts/install-skill.mjs`, `--agent codex`, project and user scopes). **Runtime verified** (`Codex CLI 0.166.0`, full Skill + MCP integration, `2026-12-19`).
 - **Official docs:** [developers.openai.com](https://developers.openai.com)
 
@@ -497,4 +497,4 @@ No path below is assumed or guessed — verify directly before claiming or autom
 - **Trusted workspace (`requiresTrust`):** `zed`, `junie`, `vibe` require workspace/worktree trust before discovering project-level skills.
 - **Transition / fallback caveats:** `gemini` consumer tiers sunset `2026-06-18` (prefer `antigravity`); `pi` has no built-in core MCP (use `open-seo` CLI fallback unless an MCP extension is installed); `cline` documents global skills overriding project skills on name collisions.
 - **Verification boundary:** Skill directory registration does **not** claim verified Open SEO MCP or runtime integration. As of **2026-12-19**, **Codex CLI `0.166.0`** (full Skill + MCP) and **Antigravity CLI `1.6.0`** (full Skill + project `.agents/mcp_config.json`) are runtime-verified. The other 23 agents are **not** runtime-verified.
-- **Tested limitations:** `@open-seo/mcp` exposes `open_seo_audit` over `stdio` only; `AuditResult` does not expose `pagesCrawled` / `CrawlStats`; `agy.exe 1.6.0` rejects `mcpServers` in `--settings` and requires workspace trust for `.agents/mcp_config.json`; remote HTTP/SSE transport is outside current scope.
+- **Tested limitations:** `@open-seo-agent-kit/mcp` exposes `open_seo_audit` over `stdio` only; `AuditResult` does not expose `pagesCrawled` / `CrawlStats`; `agy.exe 1.6.0` rejects `mcpServers` in `--settings` and requires workspace trust for `.agents/mcp_config.json`; remote HTTP/SSE transport is outside current scope.

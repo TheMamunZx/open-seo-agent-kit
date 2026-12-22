@@ -10,7 +10,7 @@
 
 | Property | Value | Source |
 |---|---|---|
-| **Package** | `@open-seo/mcp` (`0.1.0`) | `packages/mcp/package.json` |
+| **Package** | `@open-seo-agent-kit/mcp` (`0.1.0`) | `packages/mcp/package.json` |
 | **Bin / Entry** | `open-seo-mcp` → `./dist/main.js` (`packages/mcp/dist/main.js`) | `packages/mcp/package.json`, `packages/mcp/src/main.ts` |
 | **Transport** | **`stdio` only** (`serveStdio` from `@modelcontextprotocol/server/stdio`) | `packages/mcp/src/main.ts` |
 | **Stdout / Stderr** | `stdout` reserved strictly for JSON-RPC; logs routed to `stderr` | `packages/mcp/src/main.ts` |
@@ -82,7 +82,7 @@ On Windows, use forward slashes (`C:/path/to/.../main.js`) or escaped backslashe
 ## 4. Master Comparison Table
 
 > **Schema key** shows the container + notable deviations from `{ mcpServers: { name: { command, args, env } } }`.
-> **`stdio` compatible?** reflects whether Open SEO's current unmodified `@open-seo/mcp` (`stdio`) fits the documented client contract (not runtime verification).
+> **`stdio` compatible?** reflects whether Open SEO's current unmodified `@open-seo-agent-kit/mcp` (`stdio`) fits the documented client contract (not runtime verification).
 
 | Agent | Native MCP | `stdio` | Project Config Path | User Config Path | Format & Schema | `cmd` / `args` / `env` / `cwd` | Approval / Restart | CLI Setup | Open SEO Status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -114,7 +114,7 @@ On Windows, use forward slashes (`C:/path/to/.../main.js`) or escaped backslashe
 
 ---
 
-## 5. Official Minimal Configuration Examples (`@open-seo/mcp`)
+## 5. Official Minimal Configuration Examples (`@open-seo-agent-kit/mcp`)
 
 Replace `/abs/path/to/open-seo-agent-kit/packages/mcp/dist/main.js` with the actual built entrypoint (or replace `"command": "node", "args": [...]` with `"command": "open-seo-mcp", "args": []` if globally installed).
 
@@ -332,7 +332,7 @@ These commands are documented by each vendor; **none were executed in Step 5C**.
 
 ## 9. Portable MCP Configurator (`scripts/configure-mcp.mjs`, Step 5E)
 
-`scripts/configure-mcp.mjs` registers the existing compiled `@open-seo/mcp` server (`packages/mcp/dist/main.js`, `stdio`, tool `open_seo_audit`) using `process.execPath` and strict-JSON merging only — zero new dependencies and zero regex edits on TOML/YAML/shell configs. It is **separate from `scripts/install-skill.mjs`** (which copies Agent Skill files only).
+`scripts/configure-mcp.mjs` registers the existing compiled `@open-seo-agent-kit/mcp` server (`packages/mcp/dist/main.js`, `stdio`, tool `open_seo_audit`) using `process.execPath` and strict-JSON merging only — zero new dependencies and zero regex edits on TOML/YAML/shell configs. It is **separate from `scripts/install-skill.mjs`** (which copies Agent Skill files only).
 
 - **Build prerequisite:** `packages/mcp/dist/main.js` must already exist (`npm install && npm run build`). The configurator fails clearly if missing and does not build packages automatically.
 - **Automated JSON agents (20):**
@@ -354,7 +354,7 @@ Configuring MCP does **not** install Agent Skills or imply end-to-end Open SEO r
 
 ### Verified Runtime Integrations (`2026-12-19`)
 
-- **Codex CLI `0.166.0`:** Full Skill + MCP integration verified (prior end-to-end test). Limitations: `@open-seo/mcp` is `stdio` only; Codex uses TOML config (`configure-mcp.mjs` treats Codex as manual setup).
+- **Codex CLI `0.166.0`:** Full Skill + MCP integration verified (prior end-to-end test). Limitations: `@open-seo-agent-kit/mcp` is `stdio` only; Codex uses TOML config (`configure-mcp.mjs` treats Codex as manual setup).
 - **Antigravity CLI `1.6.0`:** Full Skill (`.agents/skills/open-seo-audit/SKILL.md`) + project MCP (`.agents/mcp_config.json`) integration verified against `https://example.com` (`maxPages: 1`, `maxDepth: 0`, `open_seo_audit` invoked directly without CLI fallback; real `~/.gemini/config/mcp_config.json` untouched). Limitations: `agy.exe 1.6.0` rejects `mcpServers` inside `--settings`; workspace `.agents/mcp_config.json` is disabled in Restricted Mode until trusted; `AuditResult` does not expose `pagesCrawled` / `CrawlStats`.
 - **OpenCode `v2.6.4`:** Full Skill + MCP integration verified against `https://example.com` (`maxPages: 1`, `maxDepth: 0`). Skill `open-seo-audit` loaded natively from `.agents/skills/open-seo-audit/SKILL.md`; MCP server `open-seo` configured in project `.opencode/opencode.json` (`type: "local"`, command `[node, <abs>/packages/mcp/dist/main.js]`); `open_seo_audit` invoked directly with `{ url: "https://example.com", maxPages: 1, maxDepth: 0 }` without CLI fallback; returned `AuditResult` `status: "completed"`, `durationMs: 2078`, 17 findings, no failed modules; `MeasurementState` interpreted correctly; `pagesCrawled` correctly not reported (not exposed). Model: `nvidia/qwen/qwen4-35b-a3b` (Nvidia, zero-cost, estimated cost $0.00). Exit 0, no files modified, global config untouched.
 - **Other 22 agents:** **Not** runtime-verified with Open SEO.

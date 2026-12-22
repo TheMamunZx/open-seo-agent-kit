@@ -6,7 +6,7 @@
  * available evidence and is used unchanged (never silently upgraded to true).
  */
 
-import type { ContentExtractionCompleteness, ContentSignals } from '@open-seo/crawler';
+import type { ContentExtractionCompleteness, ContentSignals } from '@open-seo-agent-kit/crawler';
 
 export type ContentSignalName = keyof ContentExtractionCompleteness;
 

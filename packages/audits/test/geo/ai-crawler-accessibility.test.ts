@@ -2,13 +2,13 @@
  * Focused unit and single-crawl integration tests for geo-ai-crawler-accessibility (Step 6F).
  */
 import { describe, it, expect } from 'vitest';
-import type { AuditContext, AuditTarget, Finding } from '@open-seo/core';
+import type { AuditContext, AuditTarget, Finding } from '@open-seo-agent-kit/core';
 import type {
   CrawlOptions,
   CrawlPageResult,
   CrawlResult,
   RobotsTokenPolicy,
-} from '@open-seo/crawler';
+} from '@open-seo-agent-kit/crawler';
 import {
   AI_CRAWLER_TOKEN_REGISTRY,
   AI_CRAWLER_TOKENS,

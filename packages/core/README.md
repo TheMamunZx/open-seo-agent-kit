@@ -1,4 +1,4 @@
-# @open-seo/core
+# @open-seo-agent-kit/core
 
 Shared foundation for the Open SEO toolkit: the audit contracts, the measurement and finding models, and the pluggable audit engine. This package contains no SEO-specific crawl or rule logic.
 
@@ -11,7 +11,7 @@ Shared foundation for the Open SEO toolkit: the audit contracts, the measurement
 ## Installation
 
 ```bash
-npm install @open-seo/core
+npm install @open-seo-agent-kit/core
 ```
 
 Requires Node.js >= 26.0.0.
@@ -19,8 +19,8 @@ Requires Node.js >= 26.0.0.
 ## Usage
 
 ```ts
-import { AuditEngine } from '@open-seo/core';
-import type { AuditModule, AuditResult, AuditTarget, MeasurementState } from '@open-seo/core';
+import { AuditEngine } from '@open-seo-agent-kit/core';
+import type { AuditModule, AuditResult, AuditTarget, MeasurementState } from '@open-seo-agent-kit/core';
 
 const engine = new AuditEngine();
 // engine.register(myAuditModule); // implements AuditModule

@@ -1,5 +1,5 @@
 {
-  "name": "@open-seo/core",
+  "name": "@open-seo-agent-kit/core",
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO core — shared types, measurement model, finding model, and pluggable audit engine",

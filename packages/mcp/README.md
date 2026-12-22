@@ -1,13 +1,13 @@
-# @open-seo/mcp
+# @open-seo-agent-kit/mcp
 
 Model Context Protocol (MCP) server for Open SEO, exposing website SEO audits to MCP-compatible agents over **stdio**.
 
 ## Installation
 
 ```bash
-npm install @open-seo/mcp
+npm install @open-seo-agent-kit/mcp
 # or install globally to get the `open-seo-mcp` command:
-npm install -g @open-seo/mcp
+npm install -g @open-seo-agent-kit/mcp
 ```
 
 Requires Node.js >= 26.0.0.
@@ -37,7 +37,7 @@ The server runs over **stdio** and uses the real entry point `dist/main.js`:
   "mcpServers": {
     "open-seo": {
       "command": "node",
-      "args": ["/absolute/path/to/node_modules/@open-seo/mcp/dist/main.js"]
+      "args": ["/absolute/path/to/node_modules/@open-seo-agent-kit/mcp/dist/main.js"]
     }
   }
 }
