@@ -3,6 +3,17 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO audits — technical SEO audit modules built on @open-seo/crawler",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheMamunZx/open-seo-agent-kit.git",
+    "directory": "packages/audits"
+  },
+  "homepage": "https://github.com/TheMamunZx/open-seo-agent-kit#readme",
+  "bugs": "https://github.com/TheMamunZx/open-seo-agent-kit/issues",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

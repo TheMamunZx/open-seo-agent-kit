@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Universal, agent-agnostic SEO, GEO and AEO toolkit — Phase 1 core foundation",
+  "license": "MIT",
   "workspaces": [
     "packages/*"
   ],

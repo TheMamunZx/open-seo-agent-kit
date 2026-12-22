@@ -3,6 +3,17 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO CLI — run website audits from the terminal",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheMamunZx/open-seo-agent-kit.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/TheMamunZx/open-seo-agent-kit#readme",
+  "bugs": "https://github.com/TheMamunZx/open-seo-agent-kit/issues",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "bin": {
     "open-seo": "./dist/main.js"
   },

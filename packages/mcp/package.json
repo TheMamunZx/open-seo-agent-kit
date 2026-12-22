@@ -3,6 +3,17 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Open SEO MCP server — expose website SEO audits over Model Context Protocol",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheMamunZx/open-seo-agent-kit.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://github.com/TheMamunZx/open-seo-agent-kit#readme",
+  "bugs": "https://github.com/TheMamunZx/open-seo-agent-kit/issues",
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "bin": {
     "open-seo-mcp": "./dist/main.js"
   },
