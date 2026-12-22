@@ -15,7 +15,7 @@
     "node": ">=26.0.0"
   },
   "bin": {
-    "open-seo": "./dist/main.js"
+    "open-seo": "dist/main.js"
   },
   "main": "./dist/main.js",
   "types": "./dist/main.d.ts",

@@ -15,7 +15,7 @@
     "node": ">=26.0.0"
   },
   "bin": {
-    "open-seo-mcp": "./dist/main.js"
+    "open-seo-mcp": "dist/main.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
