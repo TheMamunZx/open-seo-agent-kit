@@ -52,6 +52,29 @@ The registry supports technical validation of Article (no required properties; r
 
 Image URLs are never fetched; their crawlability or indexability is never claimed from markup alone. JSON-LD nested entities resolve to deterministic internal observation IDs independent of source `@id`; explicit `@id` values are preserved in `itemId` with an `identityKind` classification (`iri`/`source-blank-node`/`generated-anonymous`), so generated anonymous IDs can never collide with explicit blank-node identifiers. Validation runs over the existing crawl result: no second crawl, no network requests, no Rich Results Test API, no Search Console. Findings are advisory ("Google documented technical checks passed") and never imply Google confirmation of appearance. See `packages/audits/src/structured-data/google/`.
 
+## GEO audit rules (`@open-seo/audits`)
+
+Four GEO rules run as `SiteRule` checks inside `TechnicalSeoAuditModule` over the shared `CrawlResult` (one crawl per audit, no extra network requests). Findings are emitted inside the `technical-seo` `AuditModuleResult` with individual `Finding.module = "geo"`:
+
+- **`geo-robots-accessibility`**: reports `robots.txt` fetch/parse status for the `OpenSEO` user-agent (`parsed` → `measured`, `unavailable`/`failClosed`/`rateLimited` → `unavailable`, `notFetched` → `notMeasured`), separates `robots.txt` `Sitemap` directives from independently discovered sitemap URLs, and reports discovered pages blocked by `robots.txt` (without claiming the seed page was blocked). `llms.txt` is not currently evaluated.
+- **`geo-ai-crawler-accessibility`**: evaluates the already-fetched `robots.txt` in memory per RFC 9309 §2.2.1/§2.2.2 for nine officially documented tokens grouped by purpose — search (`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`), general Google Search (`Googlebot`), training/usage control (`GPTBot`, `ClaudeBot`, `Google-Extended`), and user-initiated retrieval (`Claude-User`, `Perplexity-User`; `ChatGPT-User` is intentionally excluded). `Google-Extended` is a usage-control token (not a separate crawler) and does not control Google Search ranking or AI Overviews; `Perplexity-User` generally ignores `robots.txt`, so its entry reports the declared directive only. Redirect semantics follow RFC 9309 §2.3.1.2: a redirect of `robots.txt` itself applies those rules to the initially queried authority, while a cross-origin seed-page redirect evaluates the destination path against the destination authority's own `robots.txt` (never applying one authority's policy to another). Declared robots permission does not guarantee reachability, crawling, indexing, or AI citations.
+- **`geo-content-extractability`**: reports static HTML `contentRegion`, `regionSelectionMethod`, `regionCount`, heading/H1 counts, `wordCount`, and `paragraphCount` (`notMeasured` when unfetched, missing signals, or the heading, paragraph, or text evidence it consumes is incomplete). `body-fallback` is not confirmed semantic main content, and these observations do not predict AI citations, rankings, or model extraction.
+- **`geo-attribution-signals`**: separates explicit metadata, `rel="author"`, semantic attributes, and heuristic selectors; distinguishes `publisher` from `og:site_name`/`application-name` (not proof of a legal publisher entity); separates `published`/`modified` dates from `contextual`/`ambiguous` dates (`estimated` for heuristic-only or unconfirmed date signals; `notMeasured` when extraction is incomplete). No E-E-A-T or credibility score is computed.
+
+## AEO audit rules (`@open-seo/audits`)
+
+Three AEO rules run as `SiteRule` checks inside `TechnicalSeoAuditModule` over the shared `CrawlResult` (one crawl per audit, no extra network requests), reusing DOM-ordered `ContentSignals.sections`, `disclosures`, and `definitionGroups` extracted during the existing parse5 pass. Findings are emitted inside the `technical-seo` `AuditModuleResult` with individual `Finding.module = "aeo"`:
+
+- **`aeo-question-answer-structure`**: observes explicit headings ending in `?` and whether each has immediately following content (`measured`), plus English interrogative-prefix headings without `?` only when `lang` starts with `en` (`estimated`, never confirmed question intent). Explicit `<summary>` questions ending in `?` are reported with their bounded answer snippets and raw `open`-attribute state; ambiguous disclosure grouping is `notMeasured`. Definition terms are never treated as questions. Missing sections or incomplete extraction are `notMeasured`.
+- **`aeo-qa-content-alignment`**: compares `FAQPage` (`Question.name`, `acceptedAnswer.text`) and `QAPage` (`Question.name`, `acceptedAnswer.text`, `suggestedAnswer.text`) structured data strictly within the same `format` and `graphScope` against whitespace/case-normalized static HTML headings, paragraphs, section snippets, disclosure summaries/answer snippets, and definition terms/definitions. Emits no finding when no `FAQPage`/`QAPage` markup exists. Unmatched, truncated, >512-character, unresolved, ambiguous, or incomplete items are reported `notMeasured` — a bounded static HTML mismatch does not prove hidden, spam, or deceptive markup.
+- **`aeo-direct-answer-structure`**: reports section counts, sections with following content, lead-paragraph availability, lists/tables per section, heading-only sections (informational only, not defects), and region totals, plus `<details>`/`<dl>` counts as additional answer formats — with no arbitrary universal word-count thresholds or subjective answer-quality scores (`notMeasured` when sections are missing or extraction is incomplete).
+
+Disclosure and definition observations are bounded and DOM-ordered: `disclosures` carry summary text (≤256 chars), an answer snippet (≤512 chars) that excludes `<summary>` and nested `<details>`, the raw `open` attribute, and an ambiguity flag; `definitionGroups` keep each `<dt>` term run with its `<dd>` definitions in DOM order without inventing term-to-definition pairs (HTML5 `<div>` wrappers delimit groups). Nested disclosures are separate observations rather than part of a parent answer. The `open` attribute is raw static HTML only — it does not establish rendered or user-visible state, and disclosures without it are not represented as initially visible. Reaching item/text caps (100 disclosures, 100 groups, 20 terms/definitions per group, 256/512-char text limits) sets `extractionComplete = false`.
+
+`ContentSignals.extractionComplete` keeps its aggregate meaning (false if any limit was reached), while optional `ContentSignals.extractionCompleteness` tracks `headings`, `paragraphs`, `sections`, `disclosures`, `definitionGroups`, `images`, and `text` independently. GEO/AEO rules gate each finding on the evidence it actually consumes: an image-only cap no longer suppresses heading, paragraph, text, disclosure, or definition measurements, and a disclosure or definition cap no longer suppresses section measurements. Relevant incomplete evidence still yields `notMeasured`; when scoped flags are absent (legacy signals), rules fall back conservatively to `extractionComplete`.
+
+**Boundaries:** static HTML only; client-side rendered content, CSS visibility, and interactive state are not observed. FAQ/QAPage alignment is a bounded whitespace/case-normalized substring comparison, not semantic matching or rendered-visibility verification. Claim-to-citation analysis is deferred. None of these rules predict or guarantee featured snippets, AI citations, answer rankings, or answer quality.
+
 ## Content-quality diagnostics (`@open-seo/audits`)
 
 Bounded paragraph observations (fingerprint, normalized snippet ≤512 chars, word count, order; ≤100 per page) are extracted from the content region (excluding nav/header/footer). Rules run over the same `CrawlResult` with module ids `onpage-content-integrity`, `onpage-content-repetition`, `onpage-content-structure`:
@@ -373,6 +396,47 @@ The canonical portable skill is `skills/open-seo-audit/SKILL.md`. Copy the entir
 - GitHub Copilot: `.github/skills/`
 
 Agent clients must support the Agent Skills specification. Copying the folder into the repository's `skills/` directory does not by itself make every agent discover or load it. The Open SEO MCP tool (`open_seo_audit`) or the Open SEO CLI (`open-seo audit`) is a separate runtime prerequisite and must be available for the skill to function.
+
+### Installing the Skill
+
+Use the dependency-free installer script to copy `skills/open-seo-audit/` into verified agent project or user skill directories. Shared destinations (such as `.agents/skills/`) are deduplicated automatically so the skill is copied only once per unique path. Pass `--scope user` for user-level directories, or `--force` to replace existing copies:
+
+```bash
+# List all installer-supported agents, destinations, shared counts, and caveats
+node scripts/install-skill.mjs --list-agents
+
+# Install for an individual agent
+node scripts/install-skill.mjs --agent codex --scope project
+node scripts/install-skill.mjs --agent claude --scope user
+node scripts/install-skill.mjs --agent copilot --scope project
+
+# Install for all 25 supported agents (deduplicated: 6 project / 6 user destinations)
+node scripts/install-skill.mjs --agent all --scope project
+```
+
+See [docs/agent-compatibility.md](docs/agent-compatibility.md) for the full 28-agent research registry, exact paths, MCP transport support, excluded agents (`Continue`, `Aider`, `Amazon Q Developer CLI`), and caveats. This script installs Skill files only — registering the Open SEO MCP server (`open_seo_audit`) or CLI (`open-seo`) is a separate step. Only Codex has a completed Open SEO end-to-end runtime verification test.
+
+### Configuring the MCP Server
+
+Build Open SEO first so `packages/mcp/dist/main.js` exists (`npm install && npm run build`). Then use the separate dependency-free MCP configurator to register `@open-seo/mcp` (`stdio` transport, tool `open_seo_audit`) without touching unrelated MCP servers or Agent Skill files:
+
+```bash
+# List automated JSON agents (20), manual/extension agents (5), paths, and adapters
+node scripts/configure-mcp.mjs --list-agents
+
+# Preview without modifying any files
+node scripts/configure-mcp.mjs --agent claude --scope project --dry-run
+
+# Configure a single agent (project or explicit user scope)
+node scripts/configure-mcp.mjs --agent claude --scope project
+node scripts/configure-mcp.mjs --agent copilot --scope user
+
+# Configure all automatically supported agents for a scope (16 project / 19 user)
+node scripts/configure-mcp.mjs --agent all --scope project
+node scripts/configure-mcp.mjs --agent all --scope user --force
+```
+
+Agents using TOML, YAML, Bash-like scripts, or extensions (`codex`, `vibe`, `goose`, `crush`, `pi`) are reported as manual setup with suggested commands rather than edited with regexes. See [docs/mcp-compatibility.md](docs/mcp-compatibility.md) for exact schemas, manual setup examples, and runtime limitations.
 
 ## Technical direction
 
