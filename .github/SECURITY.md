@@ -18,4 +18,4 @@ Security fixes target the latest published release line on `main` (`0.1.x`).
 
 ## Security Design
 
-For details on SSRF protections, IANA IP classification, DNS pinning, redirect validation, TLS verification, and resource limits, see [docs/SECURITY.md](../docs/SECURITY.md).
+For details on SSRF protections, IANA IP classification, DNS pinning, redirect validation, TLS verification, and resource limits, see [docs/SECURITY.md](https://github.com/TheMamunZx/open-seo-agent-kit/blob/main/docs/SECURITY.md).
